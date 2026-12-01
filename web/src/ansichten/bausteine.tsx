@@ -48,8 +48,10 @@ export const Ico = ({ n, s }: { n: string; s?: number }) => (
 // ---------- Knopf, der arbeiten kann ----------
 // Läuft gerade die Aktion dieses Knopfs, zeigt er z. B. "Speichere …".
 type KnopfProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { akt: string; [k: string]: any };
+// data-lauf: eigener Schlüssel, wenn mehrere Knöpfe dieselbe Aktion haben
+// (z. B. PDF je Zahltag) — dann arbeitet nur der angeklickte.
 export function Knopf({ akt, children, disabled, ...rest }: KnopfProps) {
-  const arbeitet = S.laeuft && S.laeuft.akt === akt;
+  const arbeitet = S.laeuft && S.laeuft.akt === (rest["data-lauf"] || akt);
   return (
     <button data-akt={akt} disabled={disabled || !!arbeitet} {...rest}>
       {arbeitet ? S.laeuft.text : children}

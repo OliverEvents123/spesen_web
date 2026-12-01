@@ -23,7 +23,7 @@ import {
   ladeAuftraege, kstJahrSetzen, kstJahrLoeschen, kstRegelSetzen, kstRegelLoeschen,
   kstZumSpeichern, eigeneKarte, eigeneKarteSetzen,
   zeilePasst, meineZeilePasst, kartenBelege, kartenTitel, kartenDateiname,
-  ladeZahlungen, zuBezahlen, zahlungPasst, belegeBezahlt, adminAnpassen
+  ladeZahlungen, zuBezahlen, zahlungPasst, belegeBezahlt, adminAnpassen, nachPerson
 } from "./daten";
 import { SpesenExport } from "./export";
 
@@ -418,6 +418,43 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
     await ladeZahlungen();
     return render();
   }
+  // Export einer Auszahlung: ein Zahltag, ganz oder für eine Person (so
+  // gefiltert wie die Seite). PDF mit allen Belegen und „Auszahlung je
+  // Person“, oder CSV. Sortiert nach Person, dann Belegdatum.
+  if (a === "zExport") {
+    const tag = d.tag, person = d.p || "";
+    const belege = S.zahlungen
+      .filter((b) => b.bezahlt_am === tag && zahlungPasst(b, true) && (!person || b.geraet === person))
+      .sort((x, y) => personName(x.geraet).localeCompare(personName(y.geraet), "de")
+                   || String(x.beleg_datum).localeCompare(String(y.beleg_datum)) || x.id - y.id)
+      .map((b) => ({
+        ...b, bezeichnung: kontoName(b.konto_nummer), gebucht: buchungsBetrag(b),
+        statusText: statusName(statusVon(b)), personName: personName(b.geraet),
+        geraetName: b.zahlgeraet_id != null ? geraetName(b.zahlgeraet_id) : "",
+        entscheidName: b.entscheid_von && b.entscheid_von !== "automatisch" ? personName(b.entscheid_von) : "" }));
+    if (!belege.length) return;
+    const personen = nachPerson(belege).map((g) => ({
+      name: personName(g.person), email: g.person, anzahl: g.belege.length, betrag: g.summe }));
+    const total = personen.reduce((t, p) => t + p.betrag, 0);
+    const titel = `Auszahlung vom ${langDatum(tag)} · ${person ? personName(person) : "alle Personen"}`
+                + ` · CHF ${chfLang(total)}`;
+    const name = `Auszahlung_${tag}` + (person ? "_" + personName(person).replace(/[^\wäöüÄÖÜ-]+/g, "") : "");
+    const gruppen = gruppiere(belege, () => true);
+    if (d.art === "csv") {
+      SpesenExport.csv({ belege, gruppen, monat: tag.slice(0, 7), titel, dateiname: name + ".csv", personen });
+      return;
+    }
+    const lauf = d.lauf || a;
+    laeuft(lauf, "Bereite vor …");
+    try {
+      await SpesenExport.pdf({ sb, belege, gruppen, monat: tag.slice(0, 7), titel, dateiname: name + ".pdf",
+                               personen, fortschritt: (i, n) => laeuft(lauf, `Beleg ${i} von ${n} …`) });
+    } catch (err) {
+      alert(istNetzfehler(err) ? NETZTEXT : "Das PDF konnte nicht erstellt werden:\n" + (err.message || err));
+    }
+    return;
+  }
+
   if (a === "zFilterWeg") { S.zPerson = ""; S.zVon = ""; S.zBis = ""; return render(); }
   if (a === "zZurueck") {
     if (!confirm("Zahlung zurücknehmen? Der Beleg steht dann wieder unter „Zu bezahlen“.")) return;

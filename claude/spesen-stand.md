@@ -1,6 +1,21 @@
 # Spesen-App — Stand
 
-**Zuletzt aktualisiert: 05.11.2026.** Zuerst lesen, bevor weitergearbeitet wird.
+**Zuletzt aktualisiert: 01.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
+
+## Export je Zahltag und Person (01.12.2026) — Arbeitsbranch, noch nicht live
+
+User-Zahlungen → Reiter „Bezahlt“: jede „Zahlung vom …“ hat **PDF** und
+**CSV** für den ganzen Zahltag, jede Person darin ihr eigenes PDF / CSV.
+- PDF: Überschrift „Auszahlung User-Zahlungen“, Kontierung, dazu
+  **„Auszahlung je Person“** (Person, Belege, Betrag, Total); Belegliste mit
+  Spalte Person statt Status; danach alle Belege (mehrseitige als 1.1, 1.2 …),
+  Person in der Kopfzeile jedes Belegs. Sortiert nach Person, dann Datum.
+- CSV: zusätzlich Abschnitt „AUSZAHLUNG JE PERSON“ (Name, E-Mail, Belege, Betrag).
+- Beträge wie ausbezahlt (teilweise genehmigt: der genehmigte Betrag).
+- Gilt der Person-Filter, nimmt der Tages-Export nur, was die Seite zeigt.
+- Dateien: `Auszahlung_2026-11-28.pdf`, `Auszahlung_2026-11-28_AnnaKeller.pdf`.
+Kein SQL nötig. Geprüft gegen eine nachgebildete Supabase (PDF-Text und
+CSV-Inhalt kontrolliert).
 
 ## Arbeitsplatz bleibt offen, Name statt „User-Zahlung“, User-Zahlungen zurückbezahlen, Adminanpassungen (05.11.2026) — LIVE seit 05.11.2026
 

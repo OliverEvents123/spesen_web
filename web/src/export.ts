@@ -12,6 +12,9 @@
 // einbetten — ihre Datenströme sind unlesbar. Die werden gerendert.
 // Mehrseitige PDF-Belege kommen ganz hinein, jede Seite mit eigener
 // Nummer: Beleg 3.1, 3.2, 3.3 (einseitige bleiben „Beleg 3“).
+// Auszahlung (User-Zahlungen, personen gesetzt): auf Seite 1 zusätzlich
+// „Auszahlung je Person“, in der Belegliste die Person statt des Status,
+// in der Kopfzeile jedes Belegs die Person.
 
 export const SpesenExport = (function () {
 
@@ -125,7 +128,7 @@ export const SpesenExport = (function () {
   }
 
   // ---------- PDF ----------
-  async function pdf({ sb, belege, gruppen, monat, titel, dateiname, fortschritt }) {
+  async function pdf({ sb, belege, gruppen, monat, titel, dateiname, fortschritt, personen = null }) {
     await pdfLibLaden();
     const { PDFDocument, StandardFonts, rgb } = PDFLib;
 
@@ -160,7 +163,8 @@ export const SpesenExport = (function () {
               (b.geraetName ? ` (${b.geraetName})` : "") + " · " +
               `CHF ${chf(gebucht(b))}` +
               (gekuerzt ? ` (von ${chf(b.betrag)})` : "") +
-              (b.gesamtBetrag != null ? ` (Anteil von CHF ${chf(b.gesamtBetrag)})` : "");
+              (b.gesamtBetrag != null ? ` (Anteil von CHF ${chf(b.gesamtBetrag)})` : "") +
+              (personen && b.personName ? ` · ${b.personName}` : "");
       t = pdfText(t);
       while (font.widthOfTextAtSize(t, 9) > BREITE - 2*RAND) t = t.slice(0, -1);
       seite.drawText(t, { x:RAND, y:HOEHE-RAND+4, size:9, font, color:grau });
@@ -221,7 +225,7 @@ export const SpesenExport = (function () {
     let s1 = doc.addPage([BREITE, HOEHE]);
     let y  = HOEHE - RAND - 10;
 
-    s1.drawText("Spesenabrechnung", { x:RAND, y, size:20, font:fett, color:blau });
+    s1.drawText(personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung", { x:RAND, y, size:20, font:fett, color:blau });
     y -= 22;
     s1.drawText(pdfText(titel), { x:RAND, y, size:11, font, color:grau });
     y -= 30;
@@ -262,6 +266,30 @@ export const SpesenExport = (function () {
     s1.drawText(`Erstellt am ${datumCH(new Date())}`,
                 { x:RAND, y:RAND-12, size:8, font, color:grau });
 
+    // Auszahlung: je Person, was überwiesen wurde
+    if (personen && personen.length) {
+      y -= 44;
+      if (y < RAND + 80 + personen.length * 24) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
+      s1.drawText("Auszahlung je Person", { x:RAND, y, size:13, font:fett, color:blau });
+      y -= 22;
+      const spP = [{ w:330 }, { w:70, re:true }, { w:115, re:true }];
+      zeile(s1, y, spP, ["Person","Belege","Betrag CHF"], fett, 9, grau);
+      y -= 6;
+      s1.drawLine({ start:{x:RAND,y}, end:{x:BREITE-RAND,y}, thickness:1, color:linie });
+      y -= 16;
+      for (const p of personen) {
+        if (y < RAND + 40) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
+        zeile(s1, y, spP, [p.name, p.anzahl, chf(p.betrag)], font, 10);
+        y -= 8;
+        s1.drawLine({ start:{x:RAND,y}, end:{x:BREITE-RAND,y}, thickness:0.5, color:linie });
+        y -= 16;
+      }
+      y -= 4;
+      s1.drawRectangle({ x:RAND, y:y-6, width:BREITE-2*RAND, height:24, color:rgb(0.93,0.95,0.98) });
+      zeile(s1, y, spP, ["Total", personen.reduce((t,p)=>t+p.anzahl,0),
+                         chf(personen.reduce((t,p)=>t+p.betrag,0))], fett, 10);
+    }
+
     // ===== Seite 2: Belegliste =====
     let s2 = doc.addPage([BREITE, HOEHE]);
     let z  = HOEHE - RAND - 10;
@@ -269,7 +297,7 @@ export const SpesenExport = (function () {
     z -= 26;
 
     const spL = [{ w:30 }, { w:66 }, { w:48 }, { w:96 }, { w:50 }, { w:40 }, { w:96 }, { w:65, re:true }];
-    zeile(s2, z, spL, ["Nr","Datum","Konto","Bezeichnung","KST","MwSt","Status","Gebucht"],
+    zeile(s2, z, spL, ["Nr","Datum","Konto","Bezeichnung","KST","MwSt", personen ? "Person" : "Status","Gebucht"],
           fett, 9, grau);
     z -= 6;
     s2.drawLine({ start:{x:RAND,y:z}, end:{x:BREITE-RAND,y:z}, thickness:1, color:linie });
@@ -278,7 +306,8 @@ export const SpesenExport = (function () {
     for (const b of nummeriert) {
       if (z < RAND + 40) { s2 = doc.addPage([BREITE,HOEHE]); z = HOEHE - RAND - 10; }
       zeile(s2, z, spL, [b.nr, datumCH(b.beleg_datum), b.konto_nummer, b.bezeichnung || "",
-                         b.auftrag_nr, b.mwst + " %", b.statusText || zahlartName(b.zahlart),
+                         b.auftrag_nr, b.mwst + " %",
+                         personen ? (b.personName || b.geraet) : (b.statusText || zahlartName(b.zahlart)),
                          chf(gebucht(b))], font, 10);
       z -= 8;
       s2.drawLine({ start:{x:RAND,y:z}, end:{x:BREITE-RAND,y:z}, thickness:0.5, color:linie });
@@ -368,7 +397,7 @@ export const SpesenExport = (function () {
   }
 
   // ---------- CSV ----------
-  function csv({ belege, gruppen, monat, titel, dateiname }) {
+  function csv({ belege, gruppen, monat, titel, dateiname, personen = null }) {
     const z = [];
     // Enthält ein Feld ; oder " oder einen Zeilenumbruch, kommt es in
     // Anführungszeichen — sonst verrutschen in Excel die Spalten.
@@ -378,7 +407,7 @@ export const SpesenExport = (function () {
     };
     const r = (...felder) => z.push(felder.map(feld).join(";"));
 
-    r("Spesenabrechnung", titel);
+    r(personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung", titel);
     r("");
     r("KONTIERUNG");
     r("Konto","Bezeichnung","Auftrag","MwSt-Satz","Belege","Brutto","MwSt-Betrag","Netto");
@@ -389,6 +418,13 @@ export const SpesenExport = (function () {
       chf(gruppen.reduce((t,g)=>t+g.brutto,0)),
       chf(gruppen.reduce((t,g)=>t+g.steuer,0)),
       chf(gruppen.reduce((t,g)=>t+g.netto,0)));
+    if (personen && personen.length) {
+      r("");
+      r("AUSZAHLUNG JE PERSON");
+      r("Person","E-Mail","Belege","Betrag");
+      personen.forEach(p => r(p.name, p.email || "", p.anzahl, chf(p.betrag)));
+      r("Total","", personen.reduce((t,p)=>t+p.anzahl,0), chf(personen.reduce((t,p)=>t+p.betrag,0)));
+    }
     r("");
     r("EINZELNE BELEGE");
     r("Nr","Datum","Konto","Bezeichnung","Auftrag","MwSt-Satz","Bezahlt mit","Betrag","Beleg","Gerät",
