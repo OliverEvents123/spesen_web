@@ -14,7 +14,7 @@ import {
 import {
   uGefiltert, gruppiere, uTitel, eigeneErfasste, istErledigt, personName, kontoName,
   meineGefiltert, istMeinOffen, istMeinErledigt, freigabeIm, bereiche, imBereich,
-  meineKarten, kartenBelege, kartenName, meinName
+  meineKarten, kartenBelege, kartenName, meinName, kartenAbrechnung
 } from "../daten";
 import { Seite } from "./rahmen";
 import {
@@ -249,7 +249,23 @@ function KontierungKarten({ gruppen }: { gruppen: any[] }) {
 const ExportKnoepfe = () => <>
   <Knopf akt="expPdf" className="k2 klein fett"><Ico n="runter" s={16} /> PDF für DocuWare</Knopf>
   <button className="k2 klein" data-akt="expCsv">CSV</button>
+  <KartenKnoepfe />
 </>;
+
+// Kreditkartenabrechnung (Admin, Abschnitt Alle Belege): alle Firmenkarten
+// im Zeitraum, je Karte mit Total — zum Abgleich mit der Abrechnung der Bank
+function KartenKnoepfe() {
+  if (!S.istAdmin || (S.bereich && S.bereich !== "admin")) return null;
+  const karten = kartenAbrechnung();
+  if (!karten.length) return null;
+  const info = `Kreditkartenabrechnung: ${karten.length} ${karten.length === 1 ? "Karte" : "Karten"}, `
+             + `${karten.reduce((t, k) => t + k.anzahl, 0)} Belege — ohne eigene Kreditkarten`;
+  return <>
+    <Knopf akt="expKarten" data-art="pdf" data-lauf="expKarten:pdf" className="k2 klein fett" title={info}>
+      <Ico n="karte" s={16} /> Kreditkarten</Knopf>
+    <button className="k2 klein" data-akt="expKarten" data-art="csv" title={info + " (CSV)"}>Karten-CSV</button>
+  </>;
+}
 
 // Links: Kostenstellen (oder Konten, Personen) mit ihren Summen.
 // Ein Klick filtert die Übersicht darauf, nochmals hebt es auf.

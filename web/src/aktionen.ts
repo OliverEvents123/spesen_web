@@ -23,7 +23,8 @@ import {
   ladeAuftraege, kstJahrSetzen, kstJahrLoeschen, kstRegelSetzen, kstRegelLoeschen,
   kstZumSpeichern, eigeneKarte, eigeneKarteSetzen,
   zeilePasst, meineZeilePasst, kartenBelege, kartenTitel, kartenDateiname,
-  ladeZahlungen, zuBezahlen, zahlungPasst, belegeBezahlt, adminAnpassen, nachPerson
+  ladeZahlungen, zuBezahlen, zahlungPasst, belegeBezahlt, adminAnpassen, nachPerson,
+  kartenAbrechnung, uZeitraumText
 } from "./daten";
 import { SpesenExport } from "./export";
 
@@ -755,6 +756,34 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
         dateiname: karte ? kartenDateiname() : uDateiname(),
         fortschritt: (i, n) => laeuft(a, `Beleg ${i} von ${n} …`)
       });
+    } catch (err) {
+      alert(istNetzfehler(err) ? NETZTEXT : "Das PDF konnte nicht erstellt werden:\n" + (err.message || err));
+    }
+    return;
+  }
+
+  // Kreditkartenabrechnung: alle Firmenkarten (Geräte ohne eigene
+  // Kreditkarten) im Zeitraum und mit den Filtern der Übersicht — je Karte
+  // ein Block mit Total, dazu die Zusammensetzung nach Konto und KST.
+  // Kreditkarte ohne Gerät kommt als eigener Block ans Ende.
+  if (a === "expKarten") {
+    const karten = kartenAbrechnung();
+    if (!karten.length) return;
+    const belege = karten.flatMap((k) => k.belege);
+    const titel = `${uZeitraumText()} · alle Firmenkarten (ohne eigene Kreditkarten)`
+                + (S.uZahlgeraet ? " · Gerät " + geraetName(S.uZahlgeraet) : "")
+                + (S.uKonto ? " · Konto " + S.uKonto : "") + (S.uAuftrag ? " · KST " + S.uAuftrag : "");
+    const name = `Kreditkarten_${S.uVon}_bis_${S.uBis}`;
+    const gruppen = gruppiere(belege);
+    if (d.art === "csv") {
+      SpesenExport.csv({ belege, gruppen, monat: S.uVon.slice(0, 7), titel, dateiname: name + ".csv", karten });
+      return;
+    }
+    const lauf = d.lauf || a;
+    laeuft(lauf, "Bereite vor …");
+    try {
+      await SpesenExport.pdf({ sb, belege, gruppen, monat: S.uVon.slice(0, 7), titel, dateiname: name + ".pdf",
+                               karten, fortschritt: (i, n) => laeuft(lauf, `Beleg ${i} von ${n} …`) });
     } catch (err) {
       alert(istNetzfehler(err) ? NETZTEXT : "Das PDF konnte nicht erstellt werden:\n" + (err.message || err));
     }

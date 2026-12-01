@@ -15,6 +15,9 @@
 // Auszahlung (User-Zahlungen, personen gesetzt): auf Seite 1 zusätzlich
 // „Auszahlung je Person“, in der Belegliste die Person statt des Status,
 // in der Kopfzeile jedes Belegs die Person.
+// Kreditkartenabrechnung (karten gesetzt): wie die Abrechnung der Bank —
+// auf Seite 1 das Total je Karte und die Zusammensetzung nach Konto und
+// KST über alle Karten, danach die Belegliste je Karte mit Total je Karte.
 
 export const SpesenExport = (function () {
 
@@ -128,7 +131,7 @@ export const SpesenExport = (function () {
   }
 
   // ---------- PDF ----------
-  async function pdf({ sb, belege, gruppen, monat, titel, dateiname, fortschritt, personen = null }) {
+  async function pdf({ sb, belege, gruppen, monat, titel, dateiname, fortschritt, personen = null, karten = null }) {
     await pdfLibLaden();
     const { PDFDocument, StandardFonts, rgb } = PDFLib;
 
@@ -225,7 +228,8 @@ export const SpesenExport = (function () {
     let s1 = doc.addPage([BREITE, HOEHE]);
     let y  = HOEHE - RAND - 10;
 
-    s1.drawText(personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung", { x:RAND, y, size:20, font:fett, color:blau });
+    s1.drawText(karten ? "Kreditkartenabrechnung" : personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung",
+                { x:RAND, y, size:20, font:fett, color:blau });
     y -= 22;
     s1.drawText(pdfText(titel), { x:RAND, y, size:11, font, color:grau });
     y -= 30;
@@ -241,6 +245,34 @@ export const SpesenExport = (function () {
     s1.drawText(tot, { x:BREITE-RAND-12-fett.widthOfTextAtSize(tot,14), y:y+4,
                        size:14, font:fett, color:blau });
     y -= 34;
+
+    // Kreditkarten: zuerst das Total je Karte (zum Abgleich mit der Bank),
+    // dann die Zusammensetzung über alle Karten
+    if (karten && karten.length) {
+      y -= 8;
+      s1.drawText("Je Karte", { x:RAND, y, size:13, font:fett, color:blau });
+      y -= 22;
+      const spK = [{ w:240 }, { w:150 }, { w:55, re:true }, { w:70, re:true }];
+      zeile(s1, y, spK, ["Karte (Gerät)","KST der Karte","Belege","Total CHF"], fett, 9, grau);
+      y -= 6;
+      s1.drawLine({ start:{x:RAND,y}, end:{x:BREITE-RAND,y}, thickness:1, color:linie });
+      y -= 16;
+      for (const k of karten) {
+        if (y < RAND + 60) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
+        zeile(s1, y, spK, [k.name, k.kst || "", k.anzahl, chf(k.betrag)], font, 10);
+        y -= 8;
+        s1.drawLine({ start:{x:RAND,y}, end:{x:BREITE-RAND,y}, thickness:0.5, color:linie });
+        y -= 16;
+      }
+      y -= 4;
+      s1.drawRectangle({ x:RAND, y:y-6, width:BREITE-2*RAND, height:24, color:rgb(0.93,0.95,0.98) });
+      zeile(s1, y, spK, ["Total alle Karten","", karten.reduce((t,k)=>t+k.anzahl,0),
+                         chf(karten.reduce((t,k)=>t+k.betrag,0))], fett, 10);
+      y -= 44;
+      if (y < RAND + 120) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
+      s1.drawText("Zusammensetzung nach Konto und KST (alle Karten)", { x:RAND, y, size:13, font:fett, color:blau });
+      y -= 22;
+    }
 
     // Gruppiert wird auch nach Zahlungsart — ohne die Spalte sähen zwei Zeilen gleich aus.
     const sp = [{ w:48 }, { w:84 }, { w:58 }, { w:40 }, { w:64 },
@@ -293,25 +325,54 @@ export const SpesenExport = (function () {
     // ===== Seite 2: Belegliste =====
     let s2 = doc.addPage([BREITE, HOEHE]);
     let z  = HOEHE - RAND - 10;
-    s2.drawText("Belegliste", { x:RAND, y:z, size:16, font:fett, color:blau });
+    s2.drawText(karten ? "Belegliste je Karte" : "Belegliste", { x:RAND, y:z, size:16, font:fett, color:blau });
     z -= 26;
 
-    const spL = [{ w:30 }, { w:66 }, { w:48 }, { w:96 }, { w:50 }, { w:40 }, { w:96 }, { w:65, re:true }];
-    zeile(s2, z, spL, ["Nr","Datum","Konto","Bezeichnung","KST","MwSt", personen ? "Person" : "Status","Gebucht"],
-          fett, 9, grau);
-    z -= 6;
-    s2.drawLine({ start:{x:RAND,y:z}, end:{x:BREITE-RAND,y:z}, thickness:1, color:linie });
-    z -= 16;
-
-    for (const b of nummeriert) {
-      if (z < RAND + 40) { s2 = doc.addPage([BREITE,HOEHE]); z = HOEHE - RAND - 10; }
-      zeile(s2, z, spL, [b.nr, datumCH(b.beleg_datum), b.konto_nummer, b.bezeichnung || "",
-                         b.auftrag_nr, b.mwst + " %",
-                         personen ? (b.personName || b.geraet) : (b.statusText || zahlartName(b.zahlart)),
-                         chf(gebucht(b))], font, 10);
-      z -= 8;
-      s2.drawLine({ start:{x:RAND,y:z}, end:{x:BREITE-RAND,y:z}, thickness:0.5, color:linie });
+    // Kreditkarten: je Karte ein Block wie auf der Abrechnung der Bank
+    if (karten) {
+      const spB = [{ w:26 }, { w:58 }, { w:90 }, { w:106 }, { w:54 }, { w:111 }, { w:70, re:true }];
+      let nr = 0;
+      for (const k of karten) {
+        if (z < RAND + 90) { s2 = doc.addPage([BREITE,HOEHE]); z = HOEHE - RAND - 10; }
+        s2.drawRectangle({ x:RAND, y:z-6, width:BREITE-2*RAND, height:22, color:rgb(0.93,0.95,0.98) });
+        s2.drawText(pdfText(k.name + (k.kst ? "  ·  KST " + k.kst : "")), { x:RAND+6, y:z, size:11, font:fett, color:blau });
+        z -= 24;
+        zeile(s2, z, spB, ["Nr","Datum","Person","Konto","KST","Kommentar","Betrag"], fett, 8, grau);
+        z -= 5;
+        s2.drawLine({ start:{x:RAND,y:z}, end:{x:BREITE-RAND,y:z}, thickness:0.8, color:linie });
+        z -= 14;
+        for (const b of k.belege) {
+          nr++;
+          if (z < RAND + 40) { s2 = doc.addPage([BREITE,HOEHE]); z = HOEHE - RAND - 10; }
+          zeile(s2, z, spB, [nr, datumCH(b.beleg_datum), b.personName || b.geraet,
+                             `${b.konto_nummer} ${b.bezeichnung || ""}`.trim(),
+                             b.auftrag_nr, b.kommentar || "", chf(b.betrag)], font, 9);
+          z -= 7;
+          s2.drawLine({ start:{x:RAND,y:z}, end:{x:BREITE-RAND,y:z}, thickness:0.4, color:linie });
+          z -= 14;
+        }
+        const t = pdfText(`Total ${k.name}: CHF ${chf(k.betrag)}`);
+        s2.drawText(t, { x:BREITE-RAND-4-fett.widthOfTextAtSize(t,10), y:z, size:10, font:fett, color:text });
+        z -= 30;
+      }
+    } else {
+      const spL = [{ w:30 }, { w:66 }, { w:48 }, { w:96 }, { w:50 }, { w:40 }, { w:96 }, { w:65, re:true }];
+      zeile(s2, z, spL, ["Nr","Datum","Konto","Bezeichnung","KST","MwSt", personen ? "Person" : "Status","Gebucht"],
+            fett, 9, grau);
+      z -= 6;
+      s2.drawLine({ start:{x:RAND,y:z}, end:{x:BREITE-RAND,y:z}, thickness:1, color:linie });
       z -= 16;
+
+      for (const b of nummeriert) {
+        if (z < RAND + 40) { s2 = doc.addPage([BREITE,HOEHE]); z = HOEHE - RAND - 10; }
+        zeile(s2, z, spL, [b.nr, datumCH(b.beleg_datum), b.konto_nummer, b.bezeichnung || "",
+                           b.auftrag_nr, b.mwst + " %",
+                           personen ? (b.personName || b.geraet) : (b.statusText || zahlartName(b.zahlart)),
+                           chf(gebucht(b))], font, 10);
+        z -= 8;
+        s2.drawLine({ start:{x:RAND,y:z}, end:{x:BREITE-RAND,y:z}, thickness:0.5, color:linie });
+        z -= 16;
+      }
     }
 
     // ===== Die Belege selbst =====
@@ -397,7 +458,7 @@ export const SpesenExport = (function () {
   }
 
   // ---------- CSV ----------
-  function csv({ belege, gruppen, monat, titel, dateiname, personen = null }) {
+  function csv({ belege, gruppen, monat, titel, dateiname, personen = null, karten = null }) {
     const z = [];
     // Enthält ein Feld ; oder " oder einen Zeilenumbruch, kommt es in
     // Anführungszeichen — sonst verrutschen in Excel die Spalten.
@@ -407,8 +468,15 @@ export const SpesenExport = (function () {
     };
     const r = (...felder) => z.push(felder.map(feld).join(";"));
 
-    r(personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung", titel);
+    r(karten ? "Kreditkartenabrechnung" : personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung", titel);
     r("");
+    if (karten && karten.length) {
+      r("JE KARTE");
+      r("Karte (Gerät)","KST der Karte","Belege","Total");
+      karten.forEach(k => r(k.name, k.kst || "", k.anzahl, chf(k.betrag)));
+      r("Total alle Karten","", karten.reduce((t,k)=>t+k.anzahl,0), chf(karten.reduce((t,k)=>t+k.betrag,0)));
+      r("");
+    }
     r("KONTIERUNG");
     r("Konto","Bezeichnung","Auftrag","MwSt-Satz","Belege","Brutto","MwSt-Betrag","Netto");
     gruppen.forEach(g => r(g.konto, g.bezeichnung || "", g.auftrag, g.satz,

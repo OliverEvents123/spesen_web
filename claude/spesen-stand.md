@@ -2,7 +2,7 @@
 
 **Zuletzt aktualisiert: 01.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
-## Export je Zahltag und Person (01.12.2026) — Arbeitsbranch, noch nicht live
+## Export je Zahltag und Person, Kreditkartenabrechnung (01.12.2026) — Arbeitsbranch, noch nicht live
 
 User-Zahlungen → Reiter „Bezahlt“: jede „Zahlung vom …“ hat **PDF** und
 **CSV** für den ganzen Zahltag, jede Person darin ihr eigenes PDF / CSV.
@@ -16,6 +16,24 @@ User-Zahlungen → Reiter „Bezahlt“: jede „Zahlung vom …“ hat **PDF** 
 - Dateien: `Auszahlung_2026-11-28.pdf`, `Auszahlung_2026-11-28_AnnaKeller.pdf`.
 Kein SQL nötig. Geprüft gegen eine nachgebildete Supabase (PDF-Text und
 CSV-Inhalt kontrolliert).
+
+**Kreditkartenabrechnung (01.12.2026):** Admin-Übersicht (Abschnitt Alle
+Belege) → Knöpfe **„Kreditkarten“** (PDF) und **„Karten-CSV“**. Für den
+Abgleich mit der Abrechnung der Bank, die alle virtuellen Karten in einem
+Dokument, aber je Karte unterteilt bringt.
+- Inhalt: alle Kreditkarten-Belege im Zeitraum und mit den Filtern der
+  Übersicht, **ohne eigene Kreditkarten**. Kreditkarte ohne Gerät als
+  eigener Block am Schluss (damit nichts fehlt).
+- PDF Seite 1: Total **je Karte** (Gerät, KST der Karte, Belege, Total) und
+  die **Zusammensetzung nach Konto und KST über alle Karten**. Seite 2:
+  **Belegliste je Karte** (Datum, Person, Konto, KST, Kommentar, Betrag) mit
+  „Total <Karte>“ — wie auf der Bankabrechnung. Danach alle Belege, in
+  derselben Reihenfolge nummeriert.
+- CSV: Abschnitt „JE KARTE“, Kontierung, alle Belege (letzte Spalte: Karte).
+- Beträge: Belegbetrag (= Kartenbelastung). Dateiname
+  `Kreditkarten_<von>_bis_<bis>.pdf`.
+- Tipp: Geräte so benennen wie auf der Bankabrechnung (z. B. „VIRTUAL MC
+  …5720 Finn1“), dann lassen sie sich direkt vergleichen.
 
 ## Arbeitsplatz bleibt offen, Name statt „User-Zahlung“, User-Zahlungen zurückbezahlen, Adminanpassungen (05.11.2026) — LIVE seit 05.11.2026
 
