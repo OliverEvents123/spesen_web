@@ -16,8 +16,8 @@
 // „Auszahlung je Person“, in der Belegliste die Person statt des Status,
 // in der Kopfzeile jedes Belegs die Person.
 // Kreditkartenabrechnung (karten gesetzt): wie die Abrechnung der Bank —
-// auf Seite 1 das Total je Karte und die Zusammensetzung nach Konto und
-// KST über alle Karten, danach die Belegliste je Karte mit Total je Karte.
+// auf Seite 1 die Zusammensetzung nach Konto und KST über alle Karten,
+// darunter das Total je Karte, danach die Belegliste je Karte mit Total.
 
 export const SpesenExport = (function () {
 
@@ -246,30 +246,9 @@ export const SpesenExport = (function () {
                        size:14, font:fett, color:blau });
     y -= 34;
 
-    // Kreditkarten: zuerst das Total je Karte (zum Abgleich mit der Bank),
-    // dann die Zusammensetzung über alle Karten
+    // Kreditkarten: zuerst die Zusammensetzung über alle Karten, danach je Karte
     if (karten && karten.length) {
       y -= 8;
-      s1.drawText("Je Karte", { x:RAND, y, size:13, font:fett, color:blau });
-      y -= 22;
-      const spK = [{ w:240 }, { w:150 }, { w:55, re:true }, { w:70, re:true }];
-      zeile(s1, y, spK, ["Karte (Gerät)","KST der Karte","Belege","Total CHF"], fett, 9, grau);
-      y -= 6;
-      s1.drawLine({ start:{x:RAND,y}, end:{x:BREITE-RAND,y}, thickness:1, color:linie });
-      y -= 16;
-      for (const k of karten) {
-        if (y < RAND + 60) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
-        zeile(s1, y, spK, [k.name, k.kst || "", k.anzahl, chf(k.betrag)], font, 10);
-        y -= 8;
-        s1.drawLine({ start:{x:RAND,y}, end:{x:BREITE-RAND,y}, thickness:0.5, color:linie });
-        y -= 16;
-      }
-      y -= 4;
-      s1.drawRectangle({ x:RAND, y:y-6, width:BREITE-2*RAND, height:24, color:rgb(0.93,0.95,0.98) });
-      zeile(s1, y, spK, ["Total alle Karten","", karten.reduce((t,k)=>t+k.anzahl,0),
-                         chf(karten.reduce((t,k)=>t+k.betrag,0))], fett, 10);
-      y -= 44;
-      if (y < RAND + 120) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
       s1.drawText("Zusammensetzung nach Konto und KST (alle Karten)", { x:RAND, y, size:13, font:fett, color:blau });
       y -= 22;
     }
@@ -297,6 +276,30 @@ export const SpesenExport = (function () {
     zeile(s1, y, sp, ["Total","","","","", tA, chf(tB), chf(tS), chf(tN)], fett, 10);
     s1.drawText(`Erstellt am ${datumCH(new Date())}`,
                 { x:RAND, y:RAND-12, size:8, font, color:grau });
+
+    // Kreditkarten: Total je Karte — zum Abgleich mit der Abrechnung der Bank
+    if (karten && karten.length) {
+      y -= 44;
+      if (y < RAND + 80 + karten.length * 24) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
+      s1.drawText("Je Karte", { x:RAND, y, size:13, font:fett, color:blau });
+      y -= 22;
+      const spK = [{ w:240 }, { w:150 }, { w:55, re:true }, { w:70, re:true }];
+      zeile(s1, y, spK, ["Karte (Gerät)","KST der Karte","Belege","Total CHF"], fett, 9, grau);
+      y -= 6;
+      s1.drawLine({ start:{x:RAND,y}, end:{x:BREITE-RAND,y}, thickness:1, color:linie });
+      y -= 16;
+      for (const k of karten) {
+        if (y < RAND + 40) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
+        zeile(s1, y, spK, [k.name, k.kst || "", k.anzahl, chf(k.betrag)], font, 10);
+        y -= 8;
+        s1.drawLine({ start:{x:RAND,y}, end:{x:BREITE-RAND,y}, thickness:0.5, color:linie });
+        y -= 16;
+      }
+      y -= 4;
+      s1.drawRectangle({ x:RAND, y:y-6, width:BREITE-2*RAND, height:24, color:rgb(0.93,0.95,0.98) });
+      zeile(s1, y, spK, ["Total alle Karten","", karten.reduce((t,k)=>t+k.anzahl,0),
+                         chf(karten.reduce((t,k)=>t+k.betrag,0))], fett, 10);
+    }
 
     // Auszahlung: je Person, was überwiesen wurde
     if (personen && personen.length) {

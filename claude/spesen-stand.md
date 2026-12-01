@@ -2,7 +2,7 @@
 
 **Zuletzt aktualisiert: 01.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
-## Export je Zahltag und Person, Kreditkartenabrechnung (01.12.2026) — Arbeitsbranch, noch nicht live
+## Export je Zahltag und Person, Kreditkartenabrechnung (01.12.2026) — LIVE seit 01.12.2026
 
 User-Zahlungen → Reiter „Bezahlt“: jede „Zahlung vom …“ hat **PDF** und
 **CSV** für den ganzen Zahltag, jede Person darin ihr eigenes PDF / CSV.
@@ -24,8 +24,9 @@ Dokument, aber je Karte unterteilt bringt.
 - Inhalt: alle Kreditkarten-Belege im Zeitraum und mit den Filtern der
   Übersicht, **ohne eigene Kreditkarten**. Kreditkarte ohne Gerät als
   eigener Block am Schluss (damit nichts fehlt).
-- PDF Seite 1: Total **je Karte** (Gerät, KST der Karte, Belege, Total) und
-  die **Zusammensetzung nach Konto und KST über alle Karten**. Seite 2:
+- PDF Seite 1: zuerst die **Zusammensetzung nach Konto und KST über alle
+  Karten**, darunter das Total **je Karte** (Gerät, KST der Karte, Belege,
+  Total) — Reihenfolge so von Oli gewünscht. Seite 2:
   **Belegliste je Karte** (Datum, Person, Konto, KST, Kommentar, Betrag) mit
   „Total <Karte>“ — wie auf der Bankabrechnung. Danach alle Belege, in
   derselben Reihenfolge nummeriert.
