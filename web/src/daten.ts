@@ -1023,3 +1023,28 @@ export function zeigeLogin(meldung?: string) {
   render();
 }
 
+// ---------- Kreditkartenabrechnung ----------
+// Kreditkarten-Belege der Übersicht (Zeitraum, Filter) ohne eigene
+// Kreditkarten, je Karte (Gerät): [{ name, kst, anzahl, betrag, belege }].
+// Karten nach Namen, "Kreditkarte ohne Gerät" am Schluss; in der Karte nach Datum.
+export function kartenAbrechnung() {
+  const privat = new Set(S.zahlgeraete.filter((g) => g.person).map((g) => String(g.id)));
+  const liste = uGefiltert().filter((b) => (b.zahlart || "karte") === "karte" && !privat.has(String(b.zahlgeraet_id)));
+  const m = new Map<string, any[]>();
+  for (const b of liste) {
+    const k = b.zahlgeraet_id != null ? String(b.zahlgeraet_id) : "";
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(b);
+  }
+  const kstText = (nr: string) => !nr ? "" : [nr, (S.auftraege.find((x) => x.id === nr) || {}).name].filter(Boolean).join(" ");
+  return [...m.entries()].map(([id, l]) => {
+    const g = S.zahlgeraete.find((x) => String(x.id) === id);
+    const belege = l.sort((x, y) => String(x.beleg_datum).localeCompare(String(y.beleg_datum)) || x.id - y.id)
+      .map((b) => ({ ...b, bezeichnung: kontoName(b.konto_nummer), gebucht: buchungsBetrag(b),
+                     statusText: statusName(statusVon(b)), personName: personName(b.geraet),
+                     geraetName: id ? geraetName(id) : "",
+                     entscheidName: b.entscheid_von && b.entscheid_von !== "automatisch" ? personName(b.entscheid_von) : "" }));
+    return { id, name: id ? geraetName(id) : "Kreditkarte ohne Gerät", kst: g ? kstText(g.auftrag_nr) : "",
+             anzahl: belege.length, betrag: belege.reduce((t, b) => t + parseFloat(b.betrag), 0), belege };
+  }).sort((a, b) => (a.id ? 0 : 1) - (b.id ? 0 : 1) || a.name.localeCompare(b.name, "de"));
+}

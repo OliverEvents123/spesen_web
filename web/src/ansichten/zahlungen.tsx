@@ -6,6 +6,8 @@
 //                        Zahltag wählen, "Als bezahlt markieren".
 //   In Prüfung         — noch nicht genehmigt: erfasst, eingereicht, zur Besprechung.
 //   Bezahlt            — nach Zahltag, je Person; einzeln zurücknehmbar.
+//                        Export (PDF mit allen Belegen, CSV) je Zahltag und
+//                        je Person an diesem Tag.
 // Unabhängig vom Zeitraum der Übersicht. Eigene Filter: Person und Zeitraum
 // (bei "Bezahlt" der Zahltag — auch direkt als Auswahl —, sonst das
 // Belegdatum), damit sich nachschauen lässt, wann was ausbezahlt wurde.
@@ -14,7 +16,7 @@ import { S } from "../zustand";
 import { istBreit, chfLang, kurzDatum, langDatum, buchungsBetrag, heute } from "../grundlagen";
 import { personName, zuBezahlen, zahlungInPruefung, nachPerson, zahlungPasst } from "../daten";
 import { Seite } from "./rahmen";
-import { Knopf, Hinweis, StatusMarke, BetragZelle, Reiterleiste, belegKopf, belegText } from "./bausteine";
+import { Ico, Knopf, Hinweis, StatusMarke, BetragZelle, Reiterleiste, belegKopf, belegText } from "./bausteine";
 
 const anzahlText = (n: number) => n === 1 ? "1 Beleg" : `${n} Belege`;
 const summe = (l: any[]) => l.reduce((t, b) => t + buchungsBetrag(b), 0);
@@ -124,6 +126,21 @@ function InPruefung({ liste }: { liste: any[] }) {
   </>;
 }
 
+// PDF (alle Belege) und CSV für einen Zahltag — ganz oder für eine Person
+function ExportKnoepfe({ tag, person, klein }: { tag: string; person?: string; klein?: boolean }) {
+  const lauf = `zExport:${tag}:${person || ""}`;
+  const daten = { "data-tag": tag, "data-p": person || "", "data-lauf": lauf };
+  const wer = person ? personName(person) : "alle Personen";
+  return (
+    <span className="zahlexport">
+      <Knopf akt="zExport" data-art="pdf" {...daten} className={klein ? "link kn" : "k2 klein fett"}
+             title={`PDF mit allen Belegen — Zahlung vom ${langDatum(tag)}, ${wer}`}>
+        {!klein && <Ico n="runter" s={15} />} PDF</Knopf>
+      <button className={klein ? "link kn" : "k2 klein"} data-akt="zExport" data-art="csv" {...daten}
+              title={`CSV — Zahlung vom ${langDatum(tag)}, ${wer}`}>CSV</button>
+    </span>);
+}
+
 // Bezahlt: je Zahltag eine Karte, darin je Person
 function Bezahlt({ liste }: { liste: any[] }) {
   if (!liste.length) return <div className="karte leer">{S.zPerson || S.zVon || S.zBis
@@ -134,13 +151,15 @@ function Bezahlt({ liste }: { liste: any[] }) {
       const amTag = liste.filter((b) => b.bezahlt_am === tag);
       return (
         <section className="karte huelle" key={tag}>
-          <div className="kartenkopf">
-            <h2>Zahlung vom {langDatum(tag)}</h2>
-            <span className="sub">{anzahlText(amTag.length)} · <b className="mono">CHF {chfLang(summe(amTag))}</b></span>
+          <div className="kartenkopf zahltagkopf">
+            <span><h2>Zahlung vom {langDatum(tag)}</h2>
+              <span className="sub">{anzahlText(amTag.length)} · <b className="mono">CHF {chfLang(summe(amTag))}</b></span></span>
+            <ExportKnoepfe tag={tag} />
           </div>
           {nachPerson(amTag).map((g) => <div key={g.person}>
             <div className="zahlunter"><b>{personName(g.person)}</b>
-              <span className="mono">CHF {chfLang(g.summe)}</span></div>
+              <span className="zahlunterrechts"><ExportKnoepfe tag={tag} person={g.person} klein />
+                <span className="mono">CHF {chfLang(g.summe)}</span></span></div>
             {g.belege.map((b) => <Zeile b={b} key={b.id}
               rechts={<button className="link kn" data-akt="zZurueck" data-id={b.id}
                               title={b.bezahlt_von ? "Markiert von " + personName(b.bezahlt_von) : undefined}>

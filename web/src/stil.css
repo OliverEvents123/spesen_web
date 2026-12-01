@@ -214,6 +214,11 @@ body.zieht-gerade, body.zieht-gerade * { cursor:grabbing !important; user-select
 .zahlfilter .wz-feld select { max-width:230px; }
 .zahlfilter .link { padding-bottom:8px; }
 .zahlhinweis { flex-basis:100%; }
+.zahltagkopf { flex-wrap:wrap; }
+.zahlexport { display:inline-flex; gap:8px; align-items:center; }
+.zahlexport .link { padding:2px 0; }
+.zahlunter { align-items:center; }
+.zahlunterrechts { display:inline-flex; gap:16px; align-items:center; }
 .zahlkopf { padding-bottom:10px; border-bottom:1px solid var(--linie); }
 .zahlperson { display:flex; align-items:center; gap:10px; margin:0; font-weight:400; cursor:pointer; }
 .zahlzeile input[type="checkbox"], .zahlperson input[type="checkbox"] { width:18px; height:18px; accent-color:var(--akzent); flex-shrink:0; }
