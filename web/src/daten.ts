@@ -522,11 +522,15 @@ export function imBereich(b: any, bereich: string = S.bereich) {
 
 export const freigabeIm = (bereich: string = S.bereich) => S.freigabe.filter((b) => imBereich(b, bereich));
 
-// Freigabe mit den Filtern Person, KST, Konto (Supervisor und Admin)
+// Freigabe mit den Filtern Person, KST, Konto (Supervisor und Admin).
+// Sortiert wie angezeigt: User-Zahlungen, Kreditkarte, Bar — innerhalb der
+// Gruppe in der bisherigen Reihenfolge. So passen „Weiter“ und „Beleg x von y“.
+const FREIGABE_GRUPPE: Record<string, number> = { vorkasse: 0, karte: 1, bar: 2 };
 export const freigabeGefiltert = (bereich: string = S.bereich) => freigabeIm(bereich).filter((b) =>
   (!S.fPerson || b.geraet === S.fPerson) &&
   (!S.fKst    || belegZeilen(b).some((p) => p.auftrag_nr === S.fKst)) &&
-  (!S.fKonto  || belegZeilen(b).some((p) => p.konto_nummer === S.fKonto)));
+  (!S.fKonto  || belegZeilen(b).some((p) => p.konto_nummer === S.fKonto)))
+  .sort((a, b) => (FREIGABE_GRUPPE[a.zahlart || "karte"] ?? 1) - (FREIGABE_GRUPPE[b.zahlart || "karte"] ?? 1));
 
 // Dürfen in der Freigabe filtern: Supervisor und Admin
 export const darfFreigabeFiltern = (bereich: string = S.bereich) =>

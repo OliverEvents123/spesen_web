@@ -8,7 +8,7 @@ import { S, sb, render, laeuft } from "./zustand";
 import {
   NETZTEXT, GESPERRT_TEXT, OHNE_KST, istBreit, istNetzfehler, chf, betragVon,
   ordnerName, statusName, statusVon, buchungsBetrag, periode, periodeUm, kurzDatum, MAX_PERIODEN, kurzName,
-  heute, chfLang, langDatum
+  heute, chfLang, langDatum, rolleName
 } from "./grundlagen";
 import {
   leererBeleg, leerePosition, leererFavorit, leererBenutzer, leeresKonto, kontoName,
@@ -246,7 +246,18 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
 
     S.benEdit = istBreit() ? leererBenutzer() : null;
     S.ansicht = "benutzer";
-    await ladeBenutzer(); return render();
+    await ladeBenutzer();
+    // Hat die Datenbank die Rolle wirklich übernommen? Eine veraltete Edge
+    // Function „benutzer“ machte aus einer ihr unbekannten Rolle still „user“.
+    const gespeichert = S.benutzer.find((x) => x.email === karteMail);
+    if (gespeichert && gespeichert.rolle !== b.rolle) {
+      S.meldung = null;
+      alert(`Die Rolle „${rolleName(b.rolle)}“ wurde nicht übernommen — gespeichert ist „${rolleName(gespeichert.rolle)}“.\n\n`
+            + "Wahrscheinlich ist die Edge Function „benutzer“ in Supabase noch die alte Fassung: im Dashboard "
+            + "mit dem Code aus supabase/functions/benutzer/index.ts neu deployen. Bei „Kasse“ ausserdem "
+            + "supabase/kasse.sql ausführen.");
+    }
+    return render();
   }
 
   // ---------- Admin: Zuweisungen ----------

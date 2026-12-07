@@ -32,6 +32,12 @@ abgestimmt** → PDF → **im DocuWare** abhaken.
   „Abstimmen“ — mit Filter „Belegdatum bis“ alte auf einmal abhaken.
 - Nebenbei: in der Belegliste der PDFs ist die Spalte KST breiter („ohne
   KST“ wurde abgeschnitten).
+- Freigabe: getrennte Gruppen **User-Zahlungen · Kreditkarte · Bar** (Rechner
+  und Handy); „Weiter“ und „Beleg x von y“ folgen dieser Reihenfolge.
+- Rolle speichern: Die alte Edge Function machte aus „kasse“ still „user“.
+  Die neue lehnt unbekannte Rollen mit Meldung ab; die App prüft nach dem
+  Speichern, ob die Rolle übernommen wurde, und sagt sonst, dass die Edge
+  Function neu deployt werden muss.
 
 ## Fehler behoben: „Adminanpassungen öffnen“ in der Freigabe (07.12.2026) — LIVE seit 07.12.2026
 

@@ -563,7 +563,8 @@ function ApListe({ woher }: { woher: string }) {
   if (woher === "freigabe") {
     const fertig = S.erledigtJetzt.filter((b) => imBereich(b));
     const gesamt = fertig.length + liste.length;
-    const vk = liste.filter((b) => b.zahlart === "vorkasse"), kb = liste.filter((b) => b.zahlart !== "vorkasse");
+    const vk = liste.filter((b) => b.zahlart === "vorkasse"), bar = liste.filter((b) => b.zahlart === "bar");
+    const kb = liste.filter((b) => b.zahlart !== "vorkasse" && b.zahlart !== "bar");
     return (
       <div className="ap-liste">
         <div className="ap-listekopf">
@@ -574,8 +575,10 @@ function ApListe({ woher }: { woher: string }) {
         <div className="ap-eintraege">
           {vk.length > 0 && <div className="ap-gruppe">User-Zahlungen</div>}
           {vk.map((b) => <ApEintrag b={b} woher={woher} an={an(b)} key={b.id} />)}
-          {kb.length > 0 && <div className="ap-gruppe">Kreditkarte / Bar</div>}
+          {kb.length > 0 && <div className="ap-gruppe">Kreditkarte</div>}
           {kb.map((b) => <ApEintrag b={b} woher={woher} an={an(b)} key={b.id} />)}
+          {bar.length > 0 && <div className="ap-gruppe">Bar · danach zur Kasse</div>}
+          {bar.map((b) => <ApEintrag b={b} woher={woher} an={an(b)} key={b.id} />)}
           {fertig.length > 0 && <div className="ap-gruppe">Erledigt</div>}
           {fertig.map((b) => (
             <div className="ap-eintrag fertig" key={"f" + b.id}>

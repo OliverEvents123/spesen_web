@@ -136,7 +136,8 @@ export function Freigabe() {
   // Am Handy: alles, was auf mich wartet (ohne Abschnitt), gefiltert
   const liste = freigabeGefiltert("");
   const vk = liste.filter((b) => b.zahlart === "vorkasse");
-  const kb = liste.filter((b) => b.zahlart !== "vorkasse");
+  const bar = liste.filter((b) => b.zahlart === "bar");
+  const kb = liste.filter((b) => b.zahlart !== "vorkasse" && b.zahlart !== "bar");
   const offenId = S.neu && S.neu.id;
   const gruppe = (titel: string, l: any[]) => l.length > 0 && <>
     <span className="kl" style={{ marginBottom: -6 }}>{titel}</span>
@@ -149,7 +150,8 @@ export function Freigabe() {
     : <>
         {filter}
         {gruppe("User-Zahlungen · Rückerstattung", vk)}
-        {gruppe("Kreditkarte / Bar · nur prüfen", kb)}
+        {gruppe("Kreditkarte · nur prüfen", kb)}
+        {gruppe("Bar · prüfen, danach zur Kasse", bar)}
         <Hinweis>Du siehst hier die Belege deiner Kostenstellen und Konten.</Hinweis>
       </>;
   const sub = liste.length === 1 ? "1 Freigabe offen" : `${liste.length} Freigaben offen`;
