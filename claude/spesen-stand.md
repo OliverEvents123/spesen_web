@@ -2,7 +2,11 @@
 
 **Zuletzt aktualisiert: 07.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
-## Rolle „Kasse“: Bar-Belege abstimmen und in DocuWare einpflegen (07.12.2026) — Arbeitsbranch, noch nicht live
+## Rolle „Kasse“: Bar-Belege abstimmen und in DocuWare einpflegen (07.12.2026) — LIVE seit 07.12.2026
+
+App per Pull Request nach `main`. **Im Live-Projekt (Oli):** `supabase/kasse.sql`
+ausführen und die Edge Function `benutzer` neu deployen — erst dann lässt sich
+die Rolle „Kasse“ speichern.
 
 Ablauf: Bar-Beleg wird wie bisher geprüft (Projektleiter, Supervisor oder
 automatisch). Ist er **geprüft**, kommt er zur Kasse: **mit Rückgeld
