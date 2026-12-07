@@ -2,6 +2,18 @@
 
 **Zuletzt aktualisiert: 07.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
+## Admin darf fremde Belege löschen (07.12.2026) — Arbeitsbranch, noch nicht live
+
+Oli setzte einen fremden Beleg von „genehmigt“ auf „erfasst“ zurück und
+wollte ihn löschen — die Datenbank lehnte still ab: `beleg_loeschen` liess
+nur die Person selbst löschen, die Datei-Regel nur den eigenen Ordner.
+- **SQL: `supabase/admin-loeschen.sql`** — Admins dürfen Belege anderer
+  löschen, solange erfasst oder abgelehnt (wie beim Ändern), und deren
+  Dateien. Eingereichte/entschiedene zuerst „Zurück auf erfasst“. Lokal
+  gegen Postgres geprüft; Verlauf hält das Löschen mit dem Admin fest.
+- App: Fehlt die SQL, sagt die Meldung beim Admin, dass sie auszuführen ist
+  (statt „gehört einem anderen Gerät“).
+
 ## Rolle „Kasse“: Bar-Belege abstimmen und in DocuWare einpflegen (07.12.2026) — LIVE seit 07.12.2026
 
 App per Pull Request nach `main`. **Im Live-Projekt (Oli):** `supabase/kasse.sql`

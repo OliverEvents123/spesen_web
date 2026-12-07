@@ -420,3 +420,8 @@ gehört zu jedem Umbauschritt eine fertige `.sql`-Datei zum Kopieren.
 - `beleg_zuruecksetzen` verweigert abgestimmte Belege; `beleg_admin_anpassen`
   sperrt bei abgestimmten Betrag und Zahlungsart.
 
+## Admin löscht fremde Belege 07.12.2026 (`admin-loeschen.sql`)
+
+- Policy `beleg_loeschen`: eigene **oder als Admin**, solange `offen` oder `abgelehnt`.
+- Policy `beleg_datei_loeschen` (storage.objects): eigener Ordner **oder Admin**.
+
