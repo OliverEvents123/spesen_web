@@ -28,10 +28,14 @@ export const STATUS_FILTER_MEINE: Record<string, string> = {
 export const statusKlasse = (s?: string) => ({
   offen: "erf", eingereicht: "ein", geprueft: "gep", besprechung: "bes",
   genehmigt: "gep", teilweise: "gep", abgelehnt: "abl", abgeschlossen: "erf" } as any)[s || "offen"] || "erf";
-// Farbe eines Belegs: wie sein Status, zurückbezahlt grün
+// Farbe eines Belegs: wie sein Status, zurückbezahlt grün. Bar: von der
+// Kasse abgestimmt türkis, im DocuWare grün.
 export const statusKlasseVon = (b: any) => {
   const s = (b && b.status) || "offen";
-  return (b.bezahlt_am || b.bezahltAm) && (s === "genehmigt" || s === "teilweise") ? "gen" : statusKlasse(s);
+  if ((b.bezahlt_am || b.bezahltAm) && (s === "genehmigt" || s === "teilweise")) return "gen";
+  if (s === "geprueft" && (b.docuware_am || b.docuwareAm)) return "gen";
+  if (s === "geprueft" && (b.kasse_am || b.kasseAm)) return "kas";
+  return statusKlasse(s);
 };
 export const statusVon  = (b: any) => (b && b.status) || "offen";
 export const statusName = (s?: string) => STATUS[s || "offen"] || s;
@@ -74,6 +78,8 @@ export const ROLLEN: Record<string, [string, string]> = {
   projektleiter: ["Projektleiter", "Prüft und genehmigt die Belege seiner Kostenstellen (unten zuweisen)."],
   supervisor:    ["Supervisor",    "Prüft die Belege seiner Konten und genehmigt die User-Zahlungen seiner "
                                  + "Personen (unten zuweisen), dazu Belege von Benutzern mit eingerichteter Prüfung."],
+  kasse:         ["Kasse",         "Sieht alle Bar-Belege. Stimmt geprüfte mit dem Rückgeld ab, erstellt das PDF "
+                                 + "und hakt sie als „im DocuWare“ ab. Prüft und entscheidet selbst nichts."],
   admin:         ["Admin",         "Sieht alles, darf alles entscheiden und Benutzer und Konten verwalten."]
 };
 export const rolleName = (r: string) => (ROLLEN[r] || [r])[0];

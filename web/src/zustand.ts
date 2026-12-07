@@ -66,6 +66,12 @@ export const S: any = {
   // … und ihre Filter: Person, Zeitraum (bei "Bezahlt" der Zahltag, sonst das
   // Belegdatum). zSeit: ab welchem Zahltag die bezahlten geladen sind.
   zPerson: "", zVon: "", zBis: "", zSeit: "",
+  // Kasse (Rolle „kasse“ und Admin): Bar-Belege, ob die Spalten da sind
+  // (kasse.sql), Reiter (pruefung, abstimmen, docuware, erledigt), angehakte
+  // Belege, Tag des Einpflegens, Filter (Person, von, bis) und ab wann die
+  // erledigten geladen sind
+  bar: [], barDa: true, bReiter: "abstimmen", bAuswahl: [] as string[], bDatum: "",
+  bPerson: "", bVon: "", bBis: "", bSeit: "",
   // Knopf, der gerade arbeitet: { akt, text } — zeigt z. B. "Speichere …"
   laeuft: null
 };

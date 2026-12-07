@@ -39,6 +39,7 @@ const PFADE: Record<string, string> = {
   karte: "M2 5h20v14H2zm2 2v2h16V7zm0 5v5h16v-5zm2 2h5v1.5H6z",
   raute: "M9.5 3 8.7 8H4v2h4.4l-.7 4H3v2h4.4L6.6 21h2l.8-5h4l-.8 5h2l.8-5H20v-2h-4.4l.7-4H21V8h-4.4l.8-5h-2l-.8 5h-4l.8-5zm.6 7h4l-.7 4h-4z",
   pfeilhoch: "M12 5l-6 6h4v8h4v-8h4z",
+  bar: "M2 7h20v10H2zm2 2v6h16V9zm8 1a2 2 0 1 0 0 4 2 2 0 1 0 0-4",
   griff: "M9 4.5a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2m6 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2M9 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2m6 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2M9 16.3a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2m6 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2"
 };
 export const Ico = ({ n, s }: { n: string; s?: number }) => (
@@ -67,7 +68,7 @@ export const Hinweis = ({ children }: { children: any }) => (
 // ---------- Wer bin ich ----------
 export const eigenerName = meinName;
 export const eigeneRolle = () => S.istAdmin ? "Admin"
-  : ({ projektleiter: "Projektleiter", supervisor: "Supervisor" } as any)[S.ich.rolle]
+  : ({ projektleiter: "Projektleiter", supervisor: "Supervisor", kasse: "Kasse" } as any)[S.ich.rolle]
   || (S.istPruefer ? "Prüfer" : "User");
 
 // ---------- Belegtexte ----------
@@ -77,6 +78,13 @@ export const StatusMarke = ({ b, kurz }: { b: any; kurz?: boolean }) => {
   const bezahlt = b.bezahlt_am || b.bezahltAm;
   if (bezahlt && (s === "genehmigt" || s === "teilweise"))
     return <span className="pill p-gen" title={`${statusName(s)} · zurückbezahlt am ${langDatum(bezahlt)}`}>bezahlt</span>;
+  // Bar: von der Kasse abgestimmt, dann im DocuWare
+  const docuware = b.docuware_am || b.docuwareAm;
+  if (docuware && s === "geprueft")
+    return <span className="pill p-gen" title={`geprüft · mit Rückgeld abgestimmt · im DocuWare seit ${langDatum(docuware)}`}>
+      {kurz ? "DocuWare" : "im DocuWare"}</span>;
+  if ((b.kasse_am || b.kasseAm) && s === "geprueft")
+    return <span className="pill p-kas" title="geprüft · von der Kasse mit Rückgeld abgestimmt">abgestimmt</span>;
   const t = kurz && s === "teilweise" ? "teilweise" : statusName(s);
   return <span className={`pill p-${statusKlasse(s)}`}>{t}</span>;
 };
@@ -551,7 +559,7 @@ export function WahlListe({ art, seite }: { art: string; seite?: boolean }) {
 // Eine Liste untereinander: Punkt, was geschah und an welchem Beleg, wer und wann.
 // Im Abschnitt (Projektleitung, Supervisor) nur die Schritte seiner Belege.
 const VERLAUF_FARBE: Record<string, string> = { erf: "#9ba1bb", ein: "#e8590c", gep: "#4c5fd5",
-  bes: "#7a3aa8", gen: "#2e9d4a", abl: "#d64545" };
+  bes: "#7a3aa8", gen: "#2e9d4a", abl: "#d64545", kas: "#1b8a96" };
 export function VerlaufListe({ anzahl }: { anzahl?: number }) {
   const liste = S.verlauf.map((v) => ({ v, e: verlaufEintrag(v) }))
     .filter(({ e }) => e.beleg ? imBereich(e.beleg) : (!S.bereich || S.bereich === "admin"))

@@ -33,7 +33,7 @@ const istGeschuetzt = (mail: string) =>
   GESCHUETZT.includes(String(mail ?? "").trim().toLowerCase());
 
 // Erlaubte Rollen — muss zum Check in spesen_benutzer passen.
-const ROLLEN = ["admin", "supervisor", "projektleiter", "user"];
+const ROLLEN = ["admin", "supervisor", "projektleiter", "kasse", "user"];
 const rolleVon = (r: unknown) => ROLLEN.includes(String(r)) ? String(r) : "user";
 
 // PATCH auf spesen_benutzer, mit Prüfung der Antwort

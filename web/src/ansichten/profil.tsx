@@ -4,7 +4,7 @@
 
 import { S, schluessel } from "../zustand";
 import { istBreit, chf, chfLang, auftragAnzeige, kurzZeit, initialen } from "../grundlagen";
-import { personName, freigabeGefiltert, darfFreigabeFiltern, zuBezahlen } from "../daten";
+import { personName, freigabeGefiltert, darfFreigabeFiltern, zuBezahlen, darfKasse, barOffen } from "../daten";
 import { FreigabePlatz, FreigabeFilter } from "./erfassen";
 import { Seite } from "./rahmen";
 import {
@@ -31,6 +31,12 @@ export function Profil() {
           <span className="kn mu" style={{ overflowWrap: "anywhere" }}>{S.session.user.email}</span>
           <span><span className="pill p-rol">{eigeneRolle()}</span></span></span>
       </section>
+      {darfKasse() && <>
+        <span className="kl" style={{ marginBottom: -6 }}>Kasse</span>
+        <section className="karte huelle">
+          <Eintrag akt="tabKasse" ic="bar" titel="Barbelege" sub={`${barOffen()} offen · abstimmen und in DocuWare einpflegen`} />
+        </section>
+      </>}
       {S.istAdmin && <>
         <span className="kl" style={{ marginBottom: -6 }}>Verwaltung</span>
         <section className="karte huelle">

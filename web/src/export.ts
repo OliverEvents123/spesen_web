@@ -131,7 +131,8 @@ export const SpesenExport = (function () {
   }
 
   // ---------- PDF ----------
-  async function pdf({ sb, belege, gruppen, monat, titel, dateiname, fortschritt, personen = null, karten = null }) {
+  async function pdf({ sb, belege, gruppen, monat, titel, dateiname, fortschritt, personen = null, karten = null,
+                       ueberschrift = null, personenTitel = "Auszahlung je Person" }) {
     await pdfLibLaden();
     const { PDFDocument, StandardFonts, rgb } = PDFLib;
 
@@ -228,7 +229,7 @@ export const SpesenExport = (function () {
     let s1 = doc.addPage([BREITE, HOEHE]);
     let y  = HOEHE - RAND - 10;
 
-    s1.drawText(karten ? "Kreditkartenabrechnung" : personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung",
+    s1.drawText(ueberschrift || (karten ? "Kreditkartenabrechnung" : personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung"),
                 { x:RAND, y, size:20, font:fett, color:blau });
     y -= 22;
     s1.drawText(pdfText(titel), { x:RAND, y, size:11, font, color:grau });
@@ -305,7 +306,7 @@ export const SpesenExport = (function () {
     if (personen && personen.length) {
       y -= 44;
       if (y < RAND + 80 + personen.length * 24) { s1 = doc.addPage([BREITE,HOEHE]); y = HOEHE - RAND - 10; }
-      s1.drawText("Auszahlung je Person", { x:RAND, y, size:13, font:fett, color:blau });
+      s1.drawText(personenTitel, { x:RAND, y, size:13, font:fett, color:blau });
       y -= 22;
       const spP = [{ w:330 }, { w:70, re:true }, { w:115, re:true }];
       zeile(s1, y, spP, ["Person","Belege","Betrag CHF"], fett, 9, grau);
@@ -359,7 +360,7 @@ export const SpesenExport = (function () {
         z -= 30;
       }
     } else {
-      const spL = [{ w:30 }, { w:66 }, { w:48 }, { w:96 }, { w:50 }, { w:40 }, { w:96 }, { w:65, re:true }];
+      const spL = [{ w:30 }, { w:66 }, { w:48 }, { w:96 }, { w:60 }, { w:40 }, { w:96 }, { w:65, re:true }];
       zeile(s2, z, spL, ["Nr","Datum","Konto","Bezeichnung","KST","MwSt", personen ? "Person" : "Status","Gebucht"],
             fett, 9, grau);
       z -= 6;
@@ -461,7 +462,8 @@ export const SpesenExport = (function () {
   }
 
   // ---------- CSV ----------
-  function csv({ belege, gruppen, monat, titel, dateiname, personen = null, karten = null }) {
+  function csv({ belege, gruppen, monat, titel, dateiname, personen = null, karten = null,
+                 ueberschrift = null, personenTitel = "Auszahlung je Person" }) {
     const z = [];
     // Enthält ein Feld ; oder " oder einen Zeilenumbruch, kommt es in
     // Anführungszeichen — sonst verrutschen in Excel die Spalten.
@@ -471,7 +473,7 @@ export const SpesenExport = (function () {
     };
     const r = (...felder) => z.push(felder.map(feld).join(";"));
 
-    r(karten ? "Kreditkartenabrechnung" : personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung", titel);
+    r(ueberschrift || (karten ? "Kreditkartenabrechnung" : personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung"), titel);
     r("");
     if (karten && karten.length) {
       r("JE KARTE");
@@ -491,7 +493,7 @@ export const SpesenExport = (function () {
       chf(gruppen.reduce((t,g)=>t+g.netto,0)));
     if (personen && personen.length) {
       r("");
-      r("AUSZAHLUNG JE PERSON");
+      r(personenTitel.toUpperCase());
       r("Person","E-Mail","Belege","Betrag");
       personen.forEach(p => r(p.name, p.email || "", p.anzahl, chf(p.betrag)));
       r("Total","", personen.reduce((t,p)=>t+p.anzahl,0), chf(personen.reduce((t,p)=>t+p.betrag,0)));

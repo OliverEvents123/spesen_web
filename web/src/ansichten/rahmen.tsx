@@ -5,7 +5,7 @@
 import { S } from "../zustand";
 import { istBreit, initialen } from "../grundlagen";
 import { Ico, Meldung, eigenerName, eigeneRolle } from "./bausteine";
-import { bereiche, freigabeIm, BEREICH_NAME, zuBezahlen } from "../daten";
+import { bereiche, freigabeIm, BEREICH_NAME, zuBezahlen, istKasse, barOffen } from "../daten";
 
 // Welche Hauptseite ist gerade "an"? Unterseiten zählen zu ihrer Hauptseite.
 function aktiv() {
@@ -66,6 +66,7 @@ function Leiste() {
     {n("uebersicht:" + b, "tabUebersicht", "Übersicht", "grid", 0, b)}
     {n("freigabe:" + b, "tabFreigabe", "Freigabe", "check", freigabeIm(b).length, b)}
     {b === "admin" && n("zahlungen", "tabZahlungen", "User-Zahlungen", "geld", S.zahlungen.filter(zuBezahlen).length)}
+    {b === "admin" && n("kasse", "tabKasse", "Barbelege", "bar", barOffen())}
   </div>;
   return (
     <aside className="leiste">
@@ -78,6 +79,11 @@ function Leiste() {
           {n("favoriten", "zuFavoriten", "Favoriten", "stern")}
         </div>
         {bereiche().map(abschnitt)}
+        {istKasse() && !S.istAdmin &&
+          <div className="abschnitt">
+            <div className="gr">KASSE</div>
+            {n("kasse", "tabKasse", "Barbelege", "bar", barOffen())}
+          </div>}
         {S.istAdmin &&
           <div className="abschnitt">
             <div className="gr">ADMINISTRATION</div>
