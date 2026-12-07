@@ -2,7 +2,7 @@
 
 **Zuletzt aktualisiert: 07.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
-## Admin darf fremde Belege löschen (07.12.2026) — Arbeitsbranch, noch nicht live
+## Admin darf fremde Belege löschen (07.12.2026) — SQL live, App-Meldung auf dem Arbeitsbranch
 
 Oli setzte einen fremden Beleg von „genehmigt“ auf „erfasst“ zurück und
 wollte ihn löschen — die Datenbank lehnte still ab: `beleg_loeschen` liess
@@ -11,6 +11,8 @@ nur die Person selbst löschen, die Datei-Regel nur den eigenen Ordner.
   löschen, solange erfasst oder abgelehnt (wie beim Ändern), und deren
   Dateien. Eingereichte/entschiedene zuerst „Zurück auf erfasst“. Lokal
   gegen Postgres geprüft; Verlauf hält das Löschen mit dem Admin fest.
+  **Im Live-Projekt ausgeführt (07.12.2026), Löschen dort von Oli bestätigt.**
+  Im Test-Projekt noch ausführen, damit beide gleich sind.
 - App: Fehlt die SQL, sagt die Meldung beim Admin, dass sie auszuführen ist
   (statt „gehört einem anderen Gerät“).
 
