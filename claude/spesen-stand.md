@@ -2,7 +2,7 @@
 
 **Zuletzt aktualisiert: 07.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
-## Fehler behoben: „Adminanpassungen öffnen“ in der Freigabe (07.12.2026) — Arbeitsbranch, noch nicht live
+## Fehler behoben: „Adminanpassungen öffnen“ in der Freigabe (07.12.2026) — LIVE seit 07.12.2026
 
 Am Rechner tat der Knopf in der Freigabe nichts: Er setzte nur `n.admin`,
 aber die Ansicht „freigabe“ zeigt den Prüf-Arbeitsplatz, nicht das Formular
