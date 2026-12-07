@@ -189,6 +189,7 @@ export function Erfassen() {
     <Hinweiszeile farbe="blau"><b>Adminanpassung</b> — Status „{statusName(n.status)}“ und Entscheid bleiben.
       Der Verlauf hält die Änderung mit deinem Namen fest.
       {n.bezahltAm && <> Schon zurückbezahlt: Betrag und „Bezahlt mit“ bleiben, bis die Zahlung zurückgenommen ist.</>}
+      {n.kasseAm && <> Von der Kasse abgestimmt: Betrag und „Bezahlt mit“ bleiben, bis die Abstimmung zurückgenommen ist.</>}
     </Hinweiszeile>;
 
   const favoriten = !admin && !geteilt && S.favoriten.length > 0 &&
@@ -356,6 +357,12 @@ export function BelegInhalt({ n, breit, panel }: { n: any; breit?: boolean; pane
       {n.bezahltAm &&
         <div className="ok bezahltvermerk"><b>Zurückbezahlt am {langDatum(n.bezahltAm)}</b>
           {n.bezahltVon && <span className="kn"> · markiert von {personName(n.bezahltVon)}</span>}</div>}
+      {n.kasseAm &&
+        <div className={(n.docuwareAm ? "ok" : "kassevermerk") + " bezahltvermerk"}>
+          <b>Mit Rückgeld abgestimmt</b><span className="kn"> · {zeitCH(n.kasseAm)}
+            {n.kasseVon && <> · {personName(n.kasseVon)}</>}</span>
+          {n.docuwareAm && <><br /><b>Im DocuWare seit {langDatum(n.docuwareAm)}</b>
+            {n.docuwareVon && <span className="kn"> · {personName(n.docuwareVon)}</span>}</>}</div>}
     </section>);
 
   const bild = n.altPfad
@@ -436,6 +443,9 @@ export function BelegInhalt({ n, breit, panel }: { n: any; breit?: boolean; pane
       {n.bezahltAm
         ? <div className="hinweis"><Ico n="info" /><span>Schon zurückbezahlt — zurücksetzen geht erst, wenn die
             Zahlung unter <button className="link" data-akt="tabZahlungen">User-Zahlungen</button> zurückgenommen ist.</span></div>
+        : n.kasseAm
+        ? <div className="hinweis"><Ico n="info" /><span>Schon von der Kasse abgestimmt — zurücksetzen geht erst, wenn die
+            Abstimmung unter <button className="link" data-akt="tabKasse">Barbelege</button> zurückgenommen ist.</span></div>
         : <>
           {istEntschieden(n) &&
             <Knopf akt="zuruecksetzen" className="k2" data-v="eingereicht">Entscheid zurücknehmen — neu prüfen</Knopf>}
@@ -531,7 +541,7 @@ export function AuftragWahl() {
    ========================================================== */
 
 const STATUS_FARBE: Record<string, string> = { erf: "#9ba1bb", ein: "#e8590c", gep: "#4c5fd5",
-  bes: "#7a3aa8", gen: "#2e9d4a", abl: "#d64545" };
+  bes: "#7a3aa8", gen: "#2e9d4a", abl: "#d64545", kas: "#1b8a96" };
 
 function ApEintrag({ b, woher, an }: { b: any; woher: string; an: boolean }) {
   const unten = woher === "liste"
@@ -553,7 +563,8 @@ function ApListe({ woher }: { woher: string }) {
   if (woher === "freigabe") {
     const fertig = S.erledigtJetzt.filter((b) => imBereich(b));
     const gesamt = fertig.length + liste.length;
-    const vk = liste.filter((b) => b.zahlart === "vorkasse"), kb = liste.filter((b) => b.zahlart !== "vorkasse");
+    const vk = liste.filter((b) => b.zahlart === "vorkasse"), bar = liste.filter((b) => b.zahlart === "bar");
+    const kb = liste.filter((b) => b.zahlart !== "vorkasse" && b.zahlart !== "bar");
     return (
       <div className="ap-liste">
         <div className="ap-listekopf">
@@ -564,8 +575,10 @@ function ApListe({ woher }: { woher: string }) {
         <div className="ap-eintraege">
           {vk.length > 0 && <div className="ap-gruppe">User-Zahlungen</div>}
           {vk.map((b) => <ApEintrag b={b} woher={woher} an={an(b)} key={b.id} />)}
-          {kb.length > 0 && <div className="ap-gruppe">Kreditkarte / Bar</div>}
+          {kb.length > 0 && <div className="ap-gruppe">Kreditkarte</div>}
           {kb.map((b) => <ApEintrag b={b} woher={woher} an={an(b)} key={b.id} />)}
+          {bar.length > 0 && <div className="ap-gruppe">Bar · danach zur Kasse</div>}
+          {bar.map((b) => <ApEintrag b={b} woher={woher} an={an(b)} key={b.id} />)}
           {fertig.length > 0 && <div className="ap-gruppe">Erledigt</div>}
           {fertig.map((b) => (
             <div className="ap-eintrag fertig" key={"f" + b.id}>

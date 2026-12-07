@@ -33,7 +33,7 @@ const istGeschuetzt = (mail: string) =>
   GESCHUETZT.includes(String(mail ?? "").trim().toLowerCase());
 
 // Erlaubte Rollen — muss zum Check in spesen_benutzer passen.
-const ROLLEN = ["admin", "supervisor", "projektleiter", "user"];
+const ROLLEN = ["admin", "supervisor", "projektleiter", "kasse", "user"];
 const rolleVon = (r: unknown) => ROLLEN.includes(String(r)) ? String(r) : "user";
 
 // PATCH auf spesen_benutzer, mit Prüfung der Antwort
@@ -124,6 +124,9 @@ Deno.serve(async (req) => {
 
     // ---------- Anlegen ----------
     if (aktion === "anlegen") {
+      if (anfrage.rolle != null && !ROLLEN.includes(String(anfrage.rolle))) {
+        return json({ ok:false, fehler: `Unbekannte Rolle „${anfrage.rolle}“.` }, 400);
+      }
       const passwort = String(anfrage.passwort ?? "");
       if (passwort.length < 6) return json({ ok:false, fehler:"Passwort zu kurz." }, 400);
 
@@ -196,6 +199,11 @@ Deno.serve(async (req) => {
 
     // ---------- Rolle ändern ----------
     if (aktion === "rolle") {
+      // Unbekannte Rolle nicht still zu "user" machen — sonst merkt niemand,
+      // dass App und Function nicht zusammenpassen
+      if (!ROLLEN.includes(String(anfrage.rolle))) {
+        return json({ ok:false, fehler: `Unbekannte Rolle „${anfrage.rolle}“.` }, 400);
+      }
       const rolle = rolleVon(anfrage.rolle);
 
       if (rolle !== "admin" && istGeschuetzt(email)) {

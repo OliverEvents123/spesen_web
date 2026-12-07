@@ -13,6 +13,8 @@ import { Erfassen, KontoWahl, AuftragWahl } from "./ansichten/erfassen";
 import { Profil, Passwort, Favoriten, FavForm, Freigabe } from "./ansichten/profil";
 import { Benutzer, Konten, Geraete, Kostenstellen } from "./ansichten/verwaltung";
 import { Zahlungen } from "./ansichten/zahlungen";
+import { Kasse } from "./ansichten/kasse";
+import { darfKasse } from "./daten";
 
 function Bildschirm() {
   if (!S.gestartet) return <div className="leer" style={{ paddingTop: 80 }}>Lade …</div>;
@@ -34,6 +36,7 @@ function Bildschirm() {
     case "geraete":  case "geraetForm": return <Geraete />;
     case "kst":      return <Kostenstellen />;
     case "zahlungen": return S.istAdmin ? <Zahlungen /> : <MeineBelege />;
+    case "kasse":     return darfKasse() ? <Kasse /> : <MeineBelege />;
   }
   return <MeineBelege />;
 }

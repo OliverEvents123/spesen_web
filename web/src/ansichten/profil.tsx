@@ -4,7 +4,7 @@
 
 import { S, schluessel } from "../zustand";
 import { istBreit, chf, chfLang, auftragAnzeige, kurzZeit, initialen } from "../grundlagen";
-import { personName, freigabeGefiltert, darfFreigabeFiltern, zuBezahlen } from "../daten";
+import { personName, freigabeGefiltert, darfFreigabeFiltern, zuBezahlen, darfKasse, barOffen } from "../daten";
 import { FreigabePlatz, FreigabeFilter } from "./erfassen";
 import { Seite } from "./rahmen";
 import {
@@ -31,6 +31,12 @@ export function Profil() {
           <span className="kn mu" style={{ overflowWrap: "anywhere" }}>{S.session.user.email}</span>
           <span><span className="pill p-rol">{eigeneRolle()}</span></span></span>
       </section>
+      {darfKasse() && <>
+        <span className="kl" style={{ marginBottom: -6 }}>Kasse</span>
+        <section className="karte huelle">
+          <Eintrag akt="tabKasse" ic="bar" titel="Barbelege" sub={`${barOffen()} offen · abstimmen und in DocuWare einpflegen`} />
+        </section>
+      </>}
       {S.istAdmin && <>
         <span className="kl" style={{ marginBottom: -6 }}>Verwaltung</span>
         <section className="karte huelle">
@@ -130,7 +136,8 @@ export function Freigabe() {
   // Am Handy: alles, was auf mich wartet (ohne Abschnitt), gefiltert
   const liste = freigabeGefiltert("");
   const vk = liste.filter((b) => b.zahlart === "vorkasse");
-  const kb = liste.filter((b) => b.zahlart !== "vorkasse");
+  const bar = liste.filter((b) => b.zahlart === "bar");
+  const kb = liste.filter((b) => b.zahlart !== "vorkasse" && b.zahlart !== "bar");
   const offenId = S.neu && S.neu.id;
   const gruppe = (titel: string, l: any[]) => l.length > 0 && <>
     <span className="kl" style={{ marginBottom: -6 }}>{titel}</span>
@@ -143,7 +150,8 @@ export function Freigabe() {
     : <>
         {filter}
         {gruppe("User-Zahlungen · Rückerstattung", vk)}
-        {gruppe("Kreditkarte / Bar · nur prüfen", kb)}
+        {gruppe("Kreditkarte · nur prüfen", kb)}
+        {gruppe("Bar · prüfen, danach zur Kasse", bar)}
         <Hinweis>Du siehst hier die Belege deiner Kostenstellen und Konten.</Hinweis>
       </>;
   const sub = liste.length === 1 ? "1 Freigabe offen" : `${liste.length} Freigaben offen`;

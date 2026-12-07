@@ -401,3 +401,22 @@ gehört zu jedem Umbauschritt eine fertige `.sql`-Datei zum Kopieren.
   Definer — `beleg_regeln` ordnet eingereichte Belege bei neuer KST/Konto
   neu zu wie beim Umkontieren.
 
+## Kasse 07.12.2026 (`kasse.sql`)
+
+- Rolle `kasse` (Check `spesen_benutzer_rolle_check`), Funktion `ist_kasse()`.
+  Die Edge Function `benutzer` kennt die Rolle (`ROLLEN`).
+- `spesen_beleg.kasse_am timestamptz`, `kasse_von text` (mit Rückgeld
+  abgestimmt), `docuware_am date`, `docuware_von text` (im DocuWare
+  eingepflegt). Index `spesen_beleg_bar_idx`.
+- Trigger `beleg_kasse_schutz_trigger`: direkt aus der App bleiben die vier
+  Spalten unverändert bzw. leer.
+- Policies `beleg_kasse_lesen` (spesen_beleg) und `beleg_datei_kasse_lesen`
+  (storage.objects): die Kasse liest alle Bar-Belege und ihre Dateien.
+  Zusätzlich zu den bisherigen Regeln.
+- RPC `belege_kasse(p_ids bigint[], p_schritt text, p_datum date)`: Kasse und
+  Admin. Schritte `abgestimmt` (nur geprüfte Bar-Belege), `abgestimmt_zurueck`
+  (nur solange nicht im DocuWare), `docuware` (nur abgestimmte),
+  `docuware_zurueck`. Gibt die Anzahl geänderter Belege zurück.
+- `beleg_zuruecksetzen` verweigert abgestimmte Belege; `beleg_admin_anpassen`
+  sperrt bei abgestimmten Betrag und Zahlungsart.
+

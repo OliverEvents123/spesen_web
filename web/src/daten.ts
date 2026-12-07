@@ -86,6 +86,7 @@ export async function ladeAlles() {
   S.istPruefer = !pr.error && pr.data === true;
   if (S.istPruefer) await Promise.all([ladeFreigabe(), ladeVerlauf(), ladeEigeneZuweisungen(),
                                        ...(S.istAdmin ? [ladeZahlungen()] : [])]);
+  if (darfKasse()) await ladeBar();
 
   // Auftragsnummern kommen aus FileMaker und werden nur einmal je Sitzung geholt
   if (!S.auftraege.length) S.auftraege = await ladeAuftraege();
@@ -256,6 +257,10 @@ export function verlaufEintrag(v: any) {
     titel = titel[0].toUpperCase() + titel.slice(1);
     if (s === "teilweise" && wert("genehmigt_betrag") != null) titel += " · " + chfLang(wert("genehmigt_betrag"));
     farbe = statusKlasse(s);
+  } else if (d.kasse_am || d.docuware_am) {
+    titel = d.docuware_am ? (d.docuware_am.neu ? "Im DocuWare · " + langDatum(d.docuware_am.neu) : "DocuWare zurückgenommen")
+          : d.kasse_am.neu ? "Mit Rückgeld abgestimmt" : "Abstimmung zurückgenommen";
+    farbe = d.docuware_am ? (d.docuware_am.neu ? "gen" : "erf") : (d.kasse_am.neu ? "kas" : "erf");
   } else if (d.bezahlt_am) {
     titel = d.bezahlt_am.neu ? "Zurückbezahlt · " + langDatum(d.bezahlt_am.neu) : "Zahlung zurückgenommen";
     farbe = d.bezahlt_am.neu ? "gen" : "erf";
@@ -400,6 +405,47 @@ export async function ladeZahlungen() {
   S.zAuswahl = S.zAuswahl.filter((id) => S.zahlungen.some((b) => String(b.id) === id && zuBezahlen(b)));
 }
 
+// ---------- Kasse: Bar-Belege abstimmen und in DocuWare einpflegen ----------
+// Rolle „kasse“ und Admin. Ein Bar-Beleg wird erst wie bisher geprüft, dann
+// von der Kasse mit dem Rückgeld abgestimmt und zuletzt als „im DocuWare“
+// abgehakt. Unabhängig vom Zeitraum der Übersicht; erledigte der letzten
+// 12 Monate. Fehlen die Spalten (ohne kasse.sql), gibt es die Liste ohne Abhaken.
+export const istKasse = () => S.ich.rolle === "kasse";
+export const darfKasse = () => S.istAdmin || istKasse();
+export const barInPruefung = (b: any) => ["offen", "eingereicht", "besprechung"].includes(statusVon(b));
+export const barAbzustimmen = (b: any) => statusVon(b) === "geprueft" && !b.kasse_am;
+export const barFuerDocuware = (b: any) => statusVon(b) === "geprueft" && !!b.kasse_am && !b.docuware_am;
+export const barImDocuware = (b: any) => !!b.docuware_am;
+// Was die Kasse noch zu tun hat (Zahl in der Seitenleiste)
+export const barOffen = () => S.bar.filter((b) => barAbzustimmen(b) || barFuerDocuware(b)).length;
+
+// Filter: Person und Zeitraum — bei „Im DocuWare“ der Tag des Einpflegens,
+// sonst das Belegdatum
+export const barPasst = (b: any, nachTag?: boolean) => {
+  const tag = nachTag ? b.docuware_am : b.beleg_datum;
+  return (!S.bPerson || b.geraet === S.bPerson)
+      && (!S.bVon || (!!tag && tag >= S.bVon)) && (!S.bBis || (!!tag && tag <= S.bBis));
+};
+
+export async function ladeBar() {
+  const jahr = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const seit = S.bVon && S.bVon < jahr ? S.bVon : jahr;
+  S.bSeit = seit;
+  const abfrage = () => sb.from("spesen_beleg").select("*").eq("zahlart", "bar");
+  let r: any = await abfrage().or(`docuware_am.is.null,docuware_am.gte.${seit}`)
+    .order("beleg_datum", { ascending: true }).order("id", { ascending: true });
+  S.barDa = !r.error;
+  if (r.error) r = await abfrage().order("beleg_datum", { ascending: true }).order("id", { ascending: true });
+  S.bar = r.data || [];
+  // Angehakt bleibt nur, was noch etwas braucht
+  S.bAuswahl = S.bAuswahl.filter((id) => S.bar.some((b) => String(b.id) === id && (barAbzustimmen(b) || barFuerDocuware(b))));
+}
+
+// Abhaken: "abgestimmt", "abgestimmt_zurueck", "docuware" (mit Datum),
+// "docuware_zurueck". Gibt die Anzahl der wirklich geänderten Belege zurück.
+export const belegeKasse = (ids: (string | number)[], schritt: string, datum?: string | null) =>
+  sb.rpc("belege_kasse", { p_ids: ids.map(Number), p_schritt: schritt, p_datum: datum || null });
+
 // Als bezahlt markieren (datum) oder zurücknehmen (datum null). Gibt die
 // Anzahl der wirklich geänderten Belege zurück.
 export const belegeBezahlt = (ids: (string | number)[], datum: string | null) =>
@@ -476,11 +522,15 @@ export function imBereich(b: any, bereich: string = S.bereich) {
 
 export const freigabeIm = (bereich: string = S.bereich) => S.freigabe.filter((b) => imBereich(b, bereich));
 
-// Freigabe mit den Filtern Person, KST, Konto (Supervisor und Admin)
+// Freigabe mit den Filtern Person, KST, Konto (Supervisor und Admin).
+// Sortiert wie angezeigt: User-Zahlungen, Kreditkarte, Bar — innerhalb der
+// Gruppe in der bisherigen Reihenfolge. So passen „Weiter“ und „Beleg x von y“.
+const FREIGABE_GRUPPE: Record<string, number> = { vorkasse: 0, karte: 1, bar: 2 };
 export const freigabeGefiltert = (bereich: string = S.bereich) => freigabeIm(bereich).filter((b) =>
   (!S.fPerson || b.geraet === S.fPerson) &&
   (!S.fKst    || belegZeilen(b).some((p) => p.auftrag_nr === S.fKst)) &&
-  (!S.fKonto  || belegZeilen(b).some((p) => p.konto_nummer === S.fKonto)));
+  (!S.fKonto  || belegZeilen(b).some((p) => p.konto_nummer === S.fKonto)))
+  .sort((a, b) => (FREIGABE_GRUPPE[a.zahlart || "karte"] ?? 1) - (FREIGABE_GRUPPE[b.zahlart || "karte"] ?? 1));
 
 // Dürfen in der Freigabe filtern: Supervisor und Admin
 export const darfFreigabeFiltern = (bereich: string = S.bereich) =>
@@ -882,6 +932,8 @@ export async function belegBearbeiten(id, woher) {
     zahlartDb: b.zahlart || "karte", betragDb: b.betrag,
     genehmigtBetrag: b.genehmigt_betrag, entscheidGrund: b.entscheid_grund || "",
     bezahltAm: b.bezahlt_am || null, bezahltVon: b.bezahlt_von || null,
+    kasseAm: b.kasse_am || null, kasseVon: b.kasse_von || null,
+    docuwareAm: b.docuware_am || null, docuwareVon: b.docuware_von || null,
     entscheidVon: b.entscheid_von || "", entscheidAm: b.entscheid_am || null,
     // Prüfen: aus der Freigabeliste geöffnet und noch offen für einen Entscheid
     pruefen: woher === "freigabe" && statusVon(b) === "eingereicht",
@@ -1016,6 +1068,7 @@ export async function nachAnmeldung(session) {
   if (istBreit()) {
     S.bereich = standardBereich();
     if (S.bereich) S.ansicht = "uebersicht";
+    else if (istKasse()) S.ansicht = "kasse";
     await ladeUebersicht(true);
   } else render();
 }

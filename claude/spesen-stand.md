@@ -2,6 +2,47 @@
 
 **Zuletzt aktualisiert: 07.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
+## Rolle „Kasse“: Bar-Belege abstimmen und in DocuWare einpflegen (07.12.2026) — LIVE seit 07.12.2026
+
+App per Pull Request nach `main`. **Im Live-Projekt (Oli):** `supabase/kasse.sql`
+ausführen und die Edge Function `benutzer` neu deployen — erst dann lässt sich
+die Rolle „Kasse“ speichern.
+
+Ablauf: Bar-Beleg wird wie bisher geprüft (Projektleiter, Supervisor oder
+automatisch). Ist er **geprüft**, kommt er zur Kasse: **mit Rückgeld
+abgestimmt** → PDF → **im DocuWare** abhaken.
+- Neue Rolle **Kasse** (Verwaltung → Benutzer). Sieht alle Bar-Belege und
+  ihre Dateien, prüft und entscheidet selbst nichts. Startet am Rechner auf
+  „Barbelege“ (Abschnitt KASSE), am Handy über Profil → Kasse.
+- Seite **Barbelege** (Kasse und Admin; Admin unter ALLE BELEGE nach
+  User-Zahlungen), Aufbau wie User-Zahlungen, Filter Person und Zeitraum:
+  *In Prüfung* (nur ansehen) · *Abstimmen* (geprüft; je Person mit Summe;
+  anhaken → „Mit Rückgeld abgestimmt“) · *Für DocuWare* (anhaken → „PDF der
+  Auswahl“ / CSV → Datum → „Als im DocuWare markieren“; einzeln
+  zurücknehmbar) · *Im DocuWare* (je Tag, je Person; PDF / CSV je Tag;
+  zurücknehmbar; letzte 12 Monate).
+- PDF wie die anderen: „Barbelege für DocuWare“, Kontierung nach Konto und
+  KST, „Je Person“, Belegliste mit Person, danach die Belege.
+- Marken: „abgestimmt“ türkis, „im DocuWare“ grün. In der Belegansicht
+  Vermerk mit Zeit und Person. Admin-Rückweg gesperrt, solange abgestimmt;
+  Adminanpassung: Betrag und „Bezahlt mit“ gesperrt (wie bei bezahlt).
+- Nur „geprüft“ geht zur Kasse — „zur Besprechung“ bleibt in Prüfung.
+- **SQL: `supabase/kasse.sql`** (Rolle, Spalten `kasse_am/von`,
+  `docuware_am/von`, Schutz-Trigger, Leserechte der Kasse, RPC
+  `belege_kasse`; `beleg_zuruecksetzen` und `beleg_admin_anpassen` mit
+  Sperre). **Edge Function `benutzer` neu deployen** (Rolle „kasse“).
+  Lokal gegen Postgres zweimal ausgeführt, Rechte durchgespielt.
+- Achtung beim ersten Mal: alle früher geprüften Bar-Belege stehen unter
+  „Abstimmen“ — mit Filter „Belegdatum bis“ alte auf einmal abhaken.
+- Nebenbei: in der Belegliste der PDFs ist die Spalte KST breiter („ohne
+  KST“ wurde abgeschnitten).
+- Freigabe: getrennte Gruppen **User-Zahlungen · Kreditkarte · Bar** (Rechner
+  und Handy); „Weiter“ und „Beleg x von y“ folgen dieser Reihenfolge.
+- Rolle speichern: Die alte Edge Function machte aus „kasse“ still „user“.
+  Die neue lehnt unbekannte Rollen mit Meldung ab; die App prüft nach dem
+  Speichern, ob die Rolle übernommen wurde, und sagt sonst, dass die Edge
+  Function neu deployt werden muss.
+
 ## Fehler behoben: „Adminanpassungen öffnen“ in der Freigabe (07.12.2026) — LIVE seit 07.12.2026
 
 Am Rechner tat der Knopf in der Freigabe nichts: Er setzte nur `n.admin`,

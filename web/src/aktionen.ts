@@ -8,7 +8,7 @@ import { S, sb, render, laeuft } from "./zustand";
 import {
   NETZTEXT, GESPERRT_TEXT, OHNE_KST, istBreit, istNetzfehler, chf, betragVon,
   ordnerName, statusName, statusVon, buchungsBetrag, periode, periodeUm, kurzDatum, MAX_PERIODEN, kurzName,
-  heute, chfLang, langDatum
+  heute, chfLang, langDatum, rolleName
 } from "./grundlagen";
 import {
   leererBeleg, leerePosition, leererFavorit, leererBenutzer, leeresKonto, kontoName,
@@ -24,6 +24,7 @@ import {
   kstZumSpeichern, eigeneKarte, eigeneKarteSetzen,
   zeilePasst, meineZeilePasst, kartenBelege, kartenTitel, kartenDateiname,
   ladeZahlungen, zuBezahlen, zahlungPasst, belegeBezahlt, adminAnpassen, nachPerson,
+  ladeBar, belegeKasse, barPasst, barAbzustimmen, barFuerDocuware,
   kartenAbrechnung, uZeitraumText
 } from "./daten";
 import { SpesenExport } from "./export";
@@ -245,7 +246,18 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
 
     S.benEdit = istBreit() ? leererBenutzer() : null;
     S.ansicht = "benutzer";
-    await ladeBenutzer(); return render();
+    await ladeBenutzer();
+    // Hat die Datenbank die Rolle wirklich übernommen? Eine veraltete Edge
+    // Function „benutzer“ machte aus einer ihr unbekannten Rolle still „user“.
+    const gespeichert = S.benutzer.find((x) => x.email === karteMail);
+    if (gespeichert && gespeichert.rolle !== b.rolle) {
+      S.meldung = null;
+      alert(`Die Rolle „${rolleName(b.rolle)}“ wurde nicht übernommen — gespeichert ist „${rolleName(gespeichert.rolle)}“.\n\n`
+            + "Wahrscheinlich ist die Edge Function „benutzer“ in Supabase noch die alte Fassung: im Dashboard "
+            + "mit dem Code aus supabase/functions/benutzer/index.ts neu deployen. Bei „Kasse“ ausserdem "
+            + "supabase/kasse.sql ausführen.");
+    }
+    return render();
   }
 
   // ---------- Admin: Zuweisungen ----------
@@ -454,6 +466,67 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
       alert(istNetzfehler(err) ? NETZTEXT : "Das PDF konnte nicht erstellt werden:\n" + (err.message || err));
     }
     return;
+  }
+
+  // ---------- Kasse: Bar-Belege abstimmen und in DocuWare einpflegen ----------
+  if (a === "tabKasse") {
+    wechsel("kasse");
+    render();
+    await ladeBar();
+    return render();
+  }
+  if (a === "bFilterWeg") { S.bPerson = ""; S.bVon = ""; S.bBis = ""; return render(); }
+  if (a === "bAlle") {
+    S.bAuswahl = d.v === "1" ? barSichtbar().map((b) => String(b.id)) : [];
+    return render();
+  }
+  if (a === "bAbgestimmt" || a === "bDocuware") {
+    const liste = barSichtbar().filter((b) => S.bAuswahl.includes(String(b.id)));
+    if (!liste.length) return;
+    const datum = S.bDatum || heute();
+    const total = liste.reduce((t, b) => t + buchungsBetrag(b), 0);
+    const was = a === "bAbgestimmt" ? "als mit Rückgeld abgestimmt" : `als im DocuWare eingepflegt am ${langDatum(datum)}`;
+    if (!confirm(`${liste.length === 1 ? "1 Bar-Beleg" : liste.length + " Bar-Belege"} über CHF ${chfLang(total)} ${was} markieren?`)) return;
+    laeuft(a, "Speichere …");
+    const { data, error } = await belegeKasse(liste.map((b) => b.id), a === "bAbgestimmt" ? "abgestimmt" : "docuware",
+                                              a === "bDocuware" ? datum : null);
+    S.laeuft = null;
+    if (error) { alert(istNetzfehler(error) ? NETZTEXT : "Hat nicht geklappt:\n" + error.message); return render(); }
+    const n = data ?? liste.length;
+    S.meldung = `${n === 1 ? "1 Beleg" : n + " Belege"} ${was} markiert.`;
+    S.bAuswahl = [];
+    await ladeBar();
+    return render();
+  }
+  if (a === "bZurueck") {
+    const docuware = d.s === "docuware_zurueck";
+    if (!confirm(docuware ? "„Im DocuWare“ zurücknehmen? Der Beleg steht dann wieder unter „Für DocuWare“."
+                          : "Abstimmung zurücknehmen? Der Beleg steht dann wieder unter „Abstimmen“.")) return;
+    const { error } = await belegeKasse([d.id], d.s);
+    if (error) { alert(istNetzfehler(error) ? NETZTEXT : "Hat nicht geklappt:\n" + error.message); return; }
+    S.meldung = docuware ? "„Im DocuWare“ zurückgenommen." : "Abstimmung zurückgenommen.";
+    await ladeBar();
+    return render();
+  }
+  // PDF / CSV der angehakten Belege (Für DocuWare)
+  if (a === "bPdf" || a === "bCsv") {
+    const liste = barSichtbar().filter((b) => S.bAuswahl.includes(String(b.id)));
+    if (!liste.length) return;
+    const daten = liste.map((b) => b.beleg_datum).sort();
+    const titel = `Auswahl für DocuWare · ${liste.length === 1 ? "1 Beleg" : liste.length + " Belege"} · Belegdatum `
+                + `${langDatum(daten[0])} – ${langDatum(daten[daten.length - 1])}`
+                + (S.bPerson ? " · " + personName(S.bPerson) : "");
+    const name = `Barbelege_${heute()}` + (S.bPerson ? "_" + personName(S.bPerson).replace(/[^\wäöüÄÖÜ-]+/g, "") : "");
+    return barExport(liste, a === "bCsv" ? "csv" : "pdf", titel, name, a);
+  }
+  // PDF / CSV eines Tages im DocuWare — ganz oder für eine Person
+  if (a === "bExport") {
+    const tag = d.tag, person = d.p || "";
+    const liste = S.bar.filter((b) => b.docuware_am === tag && barPasst(b, true) && (!person || b.geraet === person));
+    if (!liste.length) return;
+    const titel = `Im DocuWare seit ${langDatum(tag)} · ${person ? personName(person) : "alle Personen"}`;
+    const name = `Barbelege_DocuWare_${tag}` + (person ? "_" + personName(person).replace(/[^\wäöüÄÖÜ-]+/g, "") : "");
+    return barExport(liste, d.art, titel, name, d.lauf || a);
   }
 
   if (a === "zFilterWeg") { S.zPerson = ""; S.zVon = ""; S.zBis = ""; return render(); }
@@ -1196,6 +1269,23 @@ export function aenderung(ziel: HTMLInputElement) {
     return render();
   }
   if (f === "zdatum") { S.zDatum = ziel.value || heute(); return render(); }
+  // Kasse: anhaken (einzeln, je Person), Tag des Einpflegens, Filter
+  if (f === "bwahl" || f === "bwahlp") {
+    const ids = f === "bwahl" ? [String(ziel.dataset.id)]
+      : barSichtbar().filter((b) => b.geraet === ziel.dataset.p).map((b) => String(b.id));
+    S.bAuswahl = S.bAuswahl.filter((id) => !ids.includes(id));
+    if (ziel.checked) S.bAuswahl.push(...ids);
+    return render();
+  }
+  if (f === "bdatum") { S.bDatum = ziel.value || heute(); return render(); }
+  if (f === "bperson") { S.bPerson = ziel.value; return render(); }
+  if (f === "btag") { S.bVon = ziel.value; S.bBis = ziel.value; return render(); }
+  if (f === "bvon" || f === "bbis") {
+    if (f === "bvon") S.bVon = ziel.value; else S.bBis = ziel.value;
+    render();
+    if (f === "bvon" && S.bVon && S.bSeit && S.bVon < S.bSeit) ladeBar().then(render);
+    return;
+  }
   // User-Zahlungen filtern: Person, Zahltag (= von und bis), Zeitraum.
   // Liegt "von" vor den geladenen Zahlungen, die älteren nachholen.
   if (f === "zperson") { S.zPerson = ziel.value; return render(); }
@@ -1293,4 +1383,37 @@ export async function gezogen(liste: string, reihenfolge: string[]) {
   const fehler = await kontenOrdnen(reihenfolge);
   if (fehler) alert(istNetzfehler(fehler) ? NETZTEXT : "Reihenfolge nicht gespeichert:\n" + fehler.message);
   render();
+}
+
+// ---------- Kasse ----------
+// Was im aktuellen Reiter angehakt werden kann (Abstimmen bzw. Für DocuWare),
+// so gefiltert wie die Seite
+function barSichtbar() {
+  const art = S.bReiter === "docuware" ? barFuerDocuware : barAbzustimmen;
+  return S.bar.filter((b) => art(b) && barPasst(b));
+}
+
+// Export von Bar-Belegen: Kontierung nach Konto und KST, „Je Person“,
+// Belegliste mit Person, danach die Belege — wie die anderen PDFs.
+// Sortiert nach Person, dann Belegdatum.
+async function barExport(liste: any[], art: string, titel: string, name: string, lauf: string) {
+  const belege = liste.slice()
+    .sort((x, y) => personName(x.geraet).localeCompare(personName(y.geraet), "de")
+                 || String(x.beleg_datum).localeCompare(String(y.beleg_datum)) || x.id - y.id)
+    .map((b) => ({
+      ...b, bezeichnung: kontoName(b.konto_nummer), gebucht: buchungsBetrag(b),
+      statusText: statusName(statusVon(b)), personName: personName(b.geraet), geraetName: "",
+      entscheidName: b.entscheid_von && b.entscheid_von !== "automatisch" ? personName(b.entscheid_von) : "" }));
+  const personen = nachPerson(belege).map((g) => ({
+    name: personName(g.person), email: g.person, anzahl: g.belege.length, betrag: g.summe }));
+  const daten = { belege, gruppen: gruppiere(belege, () => true), monat: heute().slice(0, 7), titel, personen,
+                  personenTitel: "Je Person", ueberschrift: "Barbelege für DocuWare" };
+  if (art === "csv") { SpesenExport.csv({ ...daten, dateiname: name + ".csv" }); return; }
+  laeuft(lauf, "Bereite vor …");
+  try {
+    await SpesenExport.pdf({ sb, ...daten, dateiname: name + ".pdf",
+                             fortschritt: (i, n) => laeuft(lauf, `Beleg ${i} von ${n} …`) });
+  } catch (err) {
+    alert(istNetzfehler(err) ? NETZTEXT : "Das PDF konnte nicht erstellt werden:\n" + (err.message || err));
+  }
 }
