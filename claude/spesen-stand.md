@@ -1,6 +1,21 @@
 # Spesen-App — Stand
 
-**Zuletzt aktualisiert: 01.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
+**Zuletzt aktualisiert: 07.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
+
+## Fehler behoben: „Adminanpassungen öffnen“ in der Freigabe (07.12.2026) — LIVE seit 07.12.2026
+
+Am Rechner tat der Knopf in der Freigabe nichts: Er setzte nur `n.admin`,
+aber die Ansicht „freigabe“ zeigt den Prüf-Arbeitsplatz, nicht das Formular
+(das gehört zur Ansicht „erfassen“). Betraf alle eingereichten Belege, weil
+sie sich am Rechner immer in der Freigabe öffnen — auch aus der Übersicht.
+Am Handy und bei entschiedenen Belegen ging es.
+- Der Knopf wechselt jetzt in die Ansicht „erfassen“ (`zurueckZu =
+  "freigabe"`). Beim Prüfen schon eingetippte Korrekturen (Betrag, MwSt,
+  Datum) kommen ins Formular mit.
+- Nach dem Speichern oder Abbrechen steht man wieder in der Freigabe auf
+  **demselben** Beleg und kann entscheiden. Gilt auch nach dem Umkontieren
+  (vorher sprang die Freigabe auf den ersten Beleg der Liste).
+Kein SQL nötig.
 
 ## Export je Zahltag und Person, Kreditkartenabrechnung (01.12.2026) — LIVE seit 01.12.2026
 

@@ -952,9 +952,13 @@ export async function zurueckNachSpeichern(text) {
   S.ansicht = woher;
   await ladeAlles();
   if (woher === "uebersicht" || istBreit()) await ladeUebersicht(true);
-  // Am Rechner gleich den nächsten Beleg zum Prüfen zeigen
+  // Am Rechner gleich den nächsten Beleg zum Prüfen zeigen — oder denselben
+  // nochmals, wenn er weiter auf einen Entscheid wartet (nach einer
+  // Adminanpassung oder dem Umkontieren)
   if (woher === "freigabe" && istBreit() && freigabeGefiltert().length) {
-    await belegBearbeiten(freigabeGefiltert()[0].id, "freigabe");
+    const liste = freigabeGefiltert();
+    const ziel = liste.find((b) => String(b.id) === String(offenId)) || liste[0];
+    await belegBearbeiten(ziel.id, "freigabe");
     S.meldung = text;
   }
   // Aus der Übersicht: im Arbeitsplatz bleiben — derselbe Beleg wieder

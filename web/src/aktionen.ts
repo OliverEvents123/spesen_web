@@ -931,7 +931,16 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
   // Adminanpassung: dasselbe Formular für einen gesperrten Beleg
   if (a === "adminAnpassen") {
     if (!S.istAdmin || !S.neu) return;
-    S.neu.admin = true; S.wahlOffen = null;
+    const n = S.neu;
+    // Am Rechner in der Freigabe steht der Beleg im Prüf-Arbeitsplatz — das
+    // Formular gehört zur Ansicht "erfassen". Dorthin wechseln, sonst
+    // passiert nach dem Klick nichts. Zurück geht es wieder in die Freigabe.
+    if (S.ansicht === "freigabe") { S.ansicht = "erfassen"; S.zurueckZu = "freigabe"; }
+    // Was beim Prüfen schon korrigiert, aber noch nicht gespeichert wurde, ins Formular mitnehmen
+    if (n.pruefen && !Array.isArray(n.positionen)) {
+      n.betragText = n.korrBetrag; n.mwst = n.korrMwst; n.datum = n.korrDatum;
+    }
+    n.admin = true; S.wahlOffen = null;
     return render();
   }
   if (a === "adminAbbrechen") return belegBearbeiten(S.neu.id, S.zurueckZu);
