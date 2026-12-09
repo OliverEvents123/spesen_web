@@ -2,7 +2,10 @@
 
 **Zuletzt aktualisiert: 09.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
-## Konten nur für bestimmte Personen sichtbar (09.12.2026) — im Test
+## Konten nur für bestimmte Personen sichtbar (09.12.2026) — LIVE seit 09.12.2026
+
+App per Pull Request nach `main`. **Im Live-Projekt (Oli):**
+`supabase/konto-personen.sql` ausführen — bis dahin ist der Schalter gesperrt.
 
 Verwaltung → Konten → Konto bearbeiten → Schalter **„Nur für bestimmte
 Personen sichtbar“**. An: Personen auswählen (Chips, ✕ entfernt); nur sie
@@ -14,7 +17,7 @@ sehen es. In der Kontenliste steht „nur für …“.
   (Adminanpassungen) wählen weiterhin jedes Konto. Für den Beleg zählt die
   Person, der er gehört.
 
-## Admin darf fremde Belege löschen (07.12.2026) — SQL live, App-Meldung auf dem Arbeitsbranch
+## Admin darf fremde Belege löschen (07.12.2026) — LIVE (SQL 07.12., App-Meldung 09.12.2026)
 
 Oli setzte einen fremden Beleg von „genehmigt“ auf „erfasst“ zurück und
 wollte ihn löschen — die Datenbank lehnte still ab: `beleg_loeschen` liess
