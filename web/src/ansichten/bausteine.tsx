@@ -13,7 +13,7 @@ import {
 import {
   kontoName, eigeneErfasste, personName, aktiveKonten, kontenImZeitraum, auftraegeImZeitraum,
   verlaufEintrag, geraetName, imBereich, ohneKst,
-  meinName, zahlartText
+  meinName, zahlartText, kontoSichtbar
 } from "../daten";
 
 // ---------- Symbole ----------
@@ -520,8 +520,14 @@ export function WahlListe({ art, seite }: { art: string; seite?: boolean }) {
   let inhalt;
   if (art === "konto") {
     const gewaehlt = ziel ? ziel.konto : null;
-    const liste = aktiveKonten().filter((k) => !q || String(k.nummer).includes(q)
-                                         || String(k.bezeichnung || "").toLowerCase().includes(q));
+    // Wessen Auswahl? Favoriten: meine. Beleg: der Person, der er gehört.
+    // Beim Prüfen (umkontieren) und in den Adminanpassungen: alle Konten.
+    const fuer = S.favEdit ? S.session.user.email
+               : S.neu && (S.neu.pruefen || S.neu.admin) ? null
+               : (S.neu && S.neu.geraet) || S.session.user.email;
+    const liste = aktiveKonten().filter((k) => (!fuer || kontoSichtbar(k, fuer))
+                                         && (!q || String(k.nummer).includes(q)
+                                             || String(k.bezeichnung || "").toLowerCase().includes(q)));
     inhalt = liste.length === 0 ? <div className="leer">Nichts gefunden.</div>
       : liste.map((k) => (
         <button key={k.nummer} className={"eintrag" + (gewaehlt && gewaehlt.nummer === k.nummer ? " an" : "")}

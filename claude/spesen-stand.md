@@ -1,6 +1,18 @@
 # Spesen-App — Stand
 
-**Zuletzt aktualisiert: 07.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
+**Zuletzt aktualisiert: 09.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
+
+## Konten nur für bestimmte Personen sichtbar (09.12.2026) — im Test
+
+Verwaltung → Konten → Konto bearbeiten → Schalter **„Nur für bestimmte
+Personen sichtbar“**. An: Personen auswählen (Chips, ✕ entfernt); nur sie
+haben das Konto beim Erfassen und bei den Favoriten in der Auswahl. Aus: alle
+sehen es. In der Kontenliste steht „nur für …“.
+- **SQL: `supabase/konto-personen.sql`** (Spalte `spesen_konto.personen`).
+  Lokal gegen Postgres geprüft. Fehlt sie, ist der Schalter gesperrt.
+- Nur eine Auswahl, keine Sperre: Prüfer (Umkontieren) und Admin
+  (Adminanpassungen) wählen weiterhin jedes Konto. Für den Beleg zählt die
+  Person, der er gehört.
 
 ## Admin darf fremde Belege löschen (07.12.2026) — SQL live, App-Meldung auf dem Arbeitsbranch
 
@@ -12,7 +24,7 @@ nur die Person selbst löschen, die Datei-Regel nur den eigenen Ordner.
   Dateien. Eingereichte/entschiedene zuerst „Zurück auf erfasst“. Lokal
   gegen Postgres geprüft; Verlauf hält das Löschen mit dem Admin fest.
   **Im Live-Projekt ausgeführt (07.12.2026), Löschen dort von Oli bestätigt.**
-  Im Test-Projekt noch ausführen, damit beide gleich sind.
+  Im Test-Projekt ebenfalls ausgeführt.
 - App: Fehlt die SQL, sagt die Meldung beim Admin, dass sie auszuführen ist
   (statt „gehört einem anderen Gerät“).
 
