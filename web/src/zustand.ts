@@ -62,6 +62,8 @@ export const S: any = {
   // angehakte Belege (ids) und der Zahltag
   // Benutzerverwaltung: Suchfeld
   benSuche: "",
+  // Kennt die Datenbank spesen_konto.personen (konto-personen.sql)?
+  kontoPersonenDa: false,
   zahlungen: [], zahlungenDa: true, zReiter: "offen", zAuswahl: [] as string[], zDatum: "",
   // … und ihre Filter: Person, Zeitraum (bei "Bezahlt" der Zahltag, sonst das
   // Belegdatum). zSeit: ab welchem Zahltag die bezahlten geladen sind.

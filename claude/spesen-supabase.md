@@ -80,6 +80,7 @@ Kontenplan, gepflegt über **Admin → Konten** in der App.
 | `aktiv` | `boolean default true` |
 | `auftrag_modus` | `text default 'alle'` — `alle` · `liste` · `ohne` |
 | `auftrag_liste` | `text[]` — nur bei Modus `liste` (von der App nicht benutzt) |
+| `personen` | `text[]` — E-Mails; leer (`null`) = alle sehen das Konto (seit 09.12.2026, `konto-personen.sql`) |
 
 **Konto ohne KST** (seit 21.10.2026, Verwaltung → Konten): `auftrag_modus = 'ohne'`.
 Erfasst wird normal mit KST — sie bestimmt nur, welche Karte
@@ -420,3 +421,18 @@ gehört zu jedem Umbauschritt eine fertige `.sql`-Datei zum Kopieren.
 - `beleg_zuruecksetzen` verweigert abgestimmte Belege; `beleg_admin_anpassen`
   sperrt bei abgestimmten Betrag und Zahlungsart.
 
+## Admin löscht fremde Belege 07.12.2026 (`admin-loeschen.sql`)
+
+- Policy `beleg_loeschen`: eigene **oder als Admin**, solange `offen` oder `abgelehnt`.
+- Policy `beleg_datei_loeschen` (storage.objects): eigener Ordner **oder Admin**.
+
+## Konten nur für bestimmte Personen 09.12.2026 (`konto-personen.sql`)
+
+- `spesen_konto.personen text[]`: leer (`null`) = alle; sonst nur diese
+  E-Mails haben das Konto beim Erfassen und bei den Favoriten in der Auswahl.
+- Keine Sperre in der Datenbank, nur eine Auswahl in der App: Prüfer beim
+  Umkontieren und Admins in den Adminanpassungen wählen weiterhin jedes Konto;
+  bestehende Belege und Exporte bleiben unberührt. Massgeblich ist die
+  Person, der der Beleg gehört (`geraet`).
+- Pflege: Verwaltung → Konten → „Nur für bestimmte Personen sichtbar“.
+  Fehlt die Spalte, ist der Schalter gesperrt und die App läuft wie bisher.

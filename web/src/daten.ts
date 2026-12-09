@@ -35,7 +35,7 @@ export const leererBenutzer = () => ({ neu: true, email: "", name: "", rolle: "u
 export const leeresKonto = () => {
   const hoechste = S.konten.reduce((m, k) => Math.max(m, k.sortierung || 0), 0);
   return { neu: true, nummer: "", bezeichnung: "", mwst: "8.1",
-           sortierung: String(hoechste + 10), aktiv: true, ohneKst: false };
+           sortierung: String(hoechste + 10), aktiv: true, ohneKst: false, nurPersonen: false, personen: [] };
 };
 
 export const leeresGeraet = () => ({ neu: true, id: null, name: "", auftrag_nr: "", aktiv: true });
@@ -47,6 +47,13 @@ export const kontoName = (nr: string) => {
 
 // In der Auswahl stehen nur aktive Konten; die Admin-Liste zeigt alle.
 export const aktiveKonten = () => S.konten.filter((k) => k.aktiv !== false);
+
+// Konto nur für bestimmte Personen sichtbar (spesen_konto.personen, E-Mails).
+// Leer = alle. Gilt für die Auswahl beim Erfassen und bei den Favoriten.
+export const kontoSichtbar = (k: any, wer: string = S.session.user.email) =>
+  !Array.isArray(k.personen) || !k.personen.length || k.personen.includes(wer);
+export const kontoPersonenText = (k: any) => Array.isArray(k.personen) && k.personen.length
+  ? "nur für " + k.personen.map(personName).join(", ") : "";
 
 // Konto ohne KST (z. B. 6210 Benzin): erfasst wird ganz normal mit KST —
 // sie bestimmt, welche Karte (Gerät) zur Wahl steht. Gebucht wird aber auf
@@ -61,10 +68,19 @@ export const kstZumSpeichern = (p: any) =>
 // ---------- Laden ----------
 const KONTO_SPALTEN = "nummer,bezeichnung,mwst,sortierung,aktiv,auftrag_modus";
 
+// Konten holen — mit "personen" (konto-personen.sql). Fehlt die Spalte, ohne:
+// dann sehen alle alle Konten, und der Schalter in der Verwaltung ist aus.
+async function kontenHolen(): Promise<any> {
+  let r: any = await sb.from("spesen_konto").select(KONTO_SPALTEN + ",personen").order("sortierung").order("nummer");
+  S.kontoPersonenDa = !r.error;
+  if (r.error) r = await sb.from("spesen_konto").select(KONTO_SPALTEN).order("sortierung").order("nummer");
+  return r;
+}
+
 export async function ladeAlles() {
   const ich = S.session.user.email;
   const [k, f, adm, me, nam] = await Promise.all([
-    sb.from("spesen_konto").select(KONTO_SPALTEN).order("sortierung").order("nummer"),
+    kontenHolen(),
     sb.from("spesen_favorit").select("*").order("sortierung").order("id"),
     sb.rpc("ist_admin"),
     sb.from("spesen_benutzer").select("name,rolle").eq("email", ich).maybeSingle(),
@@ -351,8 +367,7 @@ export async function ladeFavoriten() {
 }
 
 export async function ladeKonten() {
-  const { data } = await sb.from("spesen_konto")
-    .select(KONTO_SPALTEN).order("sortierung").order("nummer");
+  const { data } = await kontenHolen();
   S.konten = data || [];
 }
 
@@ -594,6 +609,8 @@ export async function kontoSpeichern(k) {
   // Sonst bleibt der Modus, wie er ist.
   if (k.ohneKst) daten.auftrag_modus = "ohne";
   else if (k.modusAlt === "ohne") daten.auftrag_modus = "alle";
+  // Nur für bestimmte Personen: Liste der E-Mails, sonst leer (= alle)
+  if (S.kontoPersonenDa) daten.personen = k.nurPersonen && k.personen && k.personen.length ? k.personen : null;
   if (k.neu) {
     return sb.from("spesen_konto").insert({ ...daten, nummer: String(k.nummer).trim() });
   }

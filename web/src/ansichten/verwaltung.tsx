@@ -6,7 +6,7 @@
 import { S, schluessel } from "../zustand";
 import { istBreit, kurzZeit, kurzName, rolleName, istGeschuetzt, initialen, ROLLEN, SAETZE, OHNE_KST } from "../grundlagen";
 import { kontoName, aktiveKonten, belegeVon, postenAufKonto, leeresKonto, personName, leeresGeraet, belegeAufGeraet,
-         eigeneKarte } from "../daten";
+         eigeneKarte, kontoPersonenText } from "../daten";
 import { Seite } from "./rahmen";
 import { Ico, Knopf, Hinweis, kstName, geraetZuordnung } from "./bausteine";
 
@@ -291,6 +291,29 @@ export function Benutzer() {
 // "ohne KST" — für die Kontenliste
 const ohneKstText = (k: any) => k.auftrag_modus === "ohne" ? "ohne KST" : "";
 
+// Welche Personen sehen das Konto? Chips zum Entfernen, Auswahl fügt gleich hinzu.
+function KontoPersonen({ k }: { k: any }) {
+  const schon: string[] = k.personen || [];
+  const frei = S.benutzer.filter((x) => !istGesperrt(x) && !schon.includes(x.email))
+    .sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, "de"));
+  return (
+    <div className="teilbox">
+      <b style={{ fontSize: 14 }}>Sichtbar für</b>
+      <div className="chips">
+        {schon.length ? schon.map((e) =>
+          <span className="chip" key={e}>{personName(e)}
+            <button data-akt="kPersonWeg" data-e={e} aria-label={`${personName(e)} entfernen`}>✕</button></span>)
+          : <span className="kn mu">noch niemand — Person wählen</span>}
+      </div>
+      <select data-feld="kperson" defaultValue="" key={"kp" + schon.length} aria-label="Person hinzufügen"
+              style={{ minHeight: 42 }}>
+        <option value="">Person hinzufügen …</option>
+        {frei.map((x) => <option key={x.email} value={x.email}>{x.name || kurzName(x.email)}</option>)}
+      </select>
+      {!S.benutzer.length && <span className="kn mu">Benutzerliste wird geladen …</span>}
+    </div>);
+}
+
 function KontoForm() {
   const k = S.kontEdit;
   return (
@@ -316,6 +339,15 @@ function KontoForm() {
             Kostenstelle (z. B. Benzin mit der Karte eines Projekts).</span></label>
         <input id="kohnekst" type="checkbox" className="schalter" defaultChecked={!!k.ohneKst} data-feld="kohnekst" />
       </div>
+      <div className="schalterzeile">
+        <label htmlFor="kpersonennur"><b>Nur für bestimmte Personen sichtbar</b>
+          <span className="mu">{S.kontoPersonenDa
+            ? "Aus: alle sehen das Konto. An: nur die gewählten Personen haben es beim Erfassen in der Auswahl. Prüfer und Admins können beim Umkontieren weiterhin jedes Konto wählen."
+            : "Braucht zuerst konto-personen.sql in der Datenbank."}</span></label>
+        <input id="kpersonennur" type="checkbox" className="schalter" defaultChecked={!!k.nurPersonen}
+               data-feld="kpersonennur" disabled={!S.kontoPersonenDa} />
+      </div>
+      {k.nurPersonen && <KontoPersonen k={k} />}
       <div className="schalterzeile" style={{ alignItems: "center" }}>
         <label htmlFor="kaktiv"><b>Steht in der Auswahl</b></label>
         <input id="kaktiv" type="checkbox" className="schalter" defaultChecked={!!k.aktiv} data-feld="kaktiv" />
@@ -341,7 +373,8 @@ function KontenListe() {
               data-zeile={k.nummer}>
             <td>{griff(k)}</td>
             <td className="mono fett">{k.nummer}</td>
-            <td>{k.bezeichnung}{ohneKstText(k) && <><br /><span className="kn" style={{ color: "var(--akzent-text)" }}>{ohneKstText(k)}</span></>}</td>
+            <td>{k.bezeichnung}{ohneKstText(k) && <><br /><span className="kn" style={{ color: "var(--akzent-text)" }}>{ohneKstText(k)}</span></>}
+              {kontoPersonenText(k) && <><br /><span className="kn" style={{ color: "var(--akzent-text)" }}>{kontoPersonenText(k)}</span></>}</td>
             <td className="mono">{k.mwst} %</td>
             <td>{k.aktiv === false ? <span className="pill p-erf">inaktiv</span> : <span className="kn mu">aktiv</span>}</td>
             <td className="re mono">{postenAufKonto(k.nummer)}</td>
@@ -357,7 +390,8 @@ function KontenListe() {
           {griff(k)}
           <span className="mono fett" style={{ width: 44 }}>{k.nummer}</span>
           <span className="mitte"><b style={k.aktiv === false ? { color: "#8a90a6" } : undefined}>{k.bezeichnung}</b>
-            <span className="kn mu">MwSt {k.mwst} %{ohneKstText(k) && " · " + ohneKstText(k)}</span></span>
+            <span className="kn mu">MwSt {k.mwst} %{ohneKstText(k) && " · " + ohneKstText(k)}
+              {kontoPersonenText(k) && " · " + kontoPersonenText(k)}</span></span>
           {k.aktiv === false && <span className="pill p-erf">inaktiv</span>}
           <button className="pf blau" data-akt="kontoBearbeiten" data-nr={k.nummer} aria-label="Konto bearbeiten"><Ico n="stift" /></button>
         </div>))}

@@ -312,7 +312,8 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
   if (a === "tabKonten") {
     wechsel("konten");
     render();
-    await ladeKonten();
+    // Namen und Auswahl für „Nur für bestimmte Personen“
+    await Promise.all([ladeKonten(), ...(S.benutzer.length ? [] : [ladeBenutzer()])]);
     if (istBreit()) S.kontEdit = leeresKonto();
     return render();
   }
@@ -329,12 +330,18 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
     S.kontEdit = { neu: false, nummer: k.nummer, bezeichnung: k.bezeichnung || "",
                    mwst: String(k.mwst), sortierung: String(k.sortierung ?? ""),
                    aktiv: k.aktiv !== false, modusAlt: k.auftrag_modus || "alle",
-                   ohneKst: k.auftrag_modus === "ohne" };
+                   ohneKst: k.auftrag_modus === "ohne",
+                   nurPersonen: Array.isArray(k.personen) && k.personen.length > 0,
+                   personen: [...(k.personen || [])] };
     if (!istBreit()) S.ansicht = "kontoForm";
     return render();
   }
 
   if (a === "kontoMwst") { S.kontEdit.mwst = d.v; return render(); }
+  if (a === "kPersonWeg" && S.kontEdit) {
+    S.kontEdit.personen = (S.kontEdit.personen || []).filter((e) => e !== d.e);
+    return render();
+  }
 
 
   if (a === "kontoSichern") {
@@ -345,6 +352,9 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
       if (S.konten.some((x) => String(x.nummer) === nummer)) { alert("Diese Kontonummer gibt es schon."); return; }
     }
     if (!String(k.bezeichnung || "").trim()) { alert("Bitte eine Bezeichnung eingeben."); return; }
+    if (k.nurPersonen && !(k.personen && k.personen.length)) {
+      alert("Bitte mindestens eine Person wählen — oder „Nur für bestimmte Personen sichtbar“ ausschalten."); return;
+    }
 
     laeuft(a, "Speichere …");
     const { error } = await kontoSpeichern({ ...k, nummer });
@@ -1039,7 +1049,14 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
     const { data: weg, error } = await sb.from("spesen_beleg").delete().eq("id", n.id).select("id");
     // Verbietet die Datenbank das Löschen, kommt kein Fehler, sondern einfach
     // nichts zurück. Dann auch den Scan nicht anrühren.
-    if (!error && !(weg && weg.length)) { alert(GESPERRT_TEXT); return; }
+    if (!error && !(weg && weg.length)) {
+      // Admin und fremder Beleg: ohne admin-loeschen.sql lässt die Datenbank das nicht zu
+      const fremd = n.geraet && n.geraet !== S.session.user.email;
+      alert(S.istAdmin && fremd && ["offen", "abgelehnt"].includes(n.status)
+        ? "Die Datenbank lässt Admins fremde Belege noch nicht löschen — zuerst supabase/admin-loeschen.sql im SQL Editor ausführen."
+        : GESPERRT_TEXT);
+      return;
+    }
     if (error) {
       alert(istNetzfehler(error) ? NETZTEXT : "Konnte nicht gelöscht werden:\n" + error.message);
       return;
@@ -1257,6 +1274,13 @@ export function aenderung(ziel: HTMLInputElement) {
 
   if (f === "kaktiv" && S.kontEdit)    { S.kontEdit.aktiv = ziel.checked; return; }
   if (f === "kohnekst" && S.kontEdit)  { S.kontEdit.ohneKst = ziel.checked; return; }
+  if (f === "kpersonennur" && S.kontEdit) { S.kontEdit.nurPersonen = ziel.checked; return render(); }
+  // Person wählen = gleich hinzufügen
+  if (f === "kperson" && S.kontEdit) {
+    const liste = S.kontEdit.personen || (S.kontEdit.personen = []);
+    if (ziel.value && !liste.includes(ziel.value)) liste.push(ziel.value);
+    return render();
+  }
   if (f === "bpruefung" && S.benEdit)  { S.benEdit.pruefung = ziel.checked; return; }
   if (f === "beigenekarte" && S.benEdit) { S.benEdit.eigeneKarte = ziel.checked; return; }
   if (f === "gaktiv" && S.geraetEdit)  { S.geraetEdit.aktiv = ziel.checked; return; }
