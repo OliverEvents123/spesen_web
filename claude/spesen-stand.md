@@ -1,6 +1,22 @@
 # Spesen-App — Stand
 
-**Zuletzt aktualisiert: 09.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
+**Zuletzt aktualisiert: 16.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
+
+## Bank-Datei bei User-Zahlungen (16.12.2026) — LIVE seit 16.12.2026
+
+User-Zahlungen → Zu bezahlen: Sobald etwas angehakt ist, erscheint neben
+„Als bezahlt markieren“ der Knopf **„Bank-Datei erstellen“**. Er lädt eine
+CSV `Bank-Datei_<Datum>.csv` mit drei Spalten: **Name** (voller Name aus der
+Benutzerverwaltung), **Valuta** (das Datum aus „Bezahlt am (Valuta)“,
+TT.MM.JJJJ) und **Betrag** (Summe der angehakten Belege dieser Person, bei
+Teilgenehmigung der genehmigte Betrag). Eine Zeile je Person, Kopfzeile
+„Name;Valuta;Betrag“, Trennzeichen Strichpunkt, UTF-8 mit BOM wie die
+anderen CSV. Die Auswahl bleibt danach stehen, damit sich dieselben Belege
+als bezahlt markieren lassen.
+- Kein SQL nötig. Code: `zBank` in `aktionen.ts`, `SpesenExport.liste` in
+  `export.ts`.
+- Geprüft gegen eine nachgebildete Supabase (alle angehakt, eine Person
+  abgewählt, Name mit Strichpunkt und Umlaut, Handy).
 
 ## Konten nur für bestimmte Personen sichtbar (09.12.2026) — LIVE seit 09.12.2026
 

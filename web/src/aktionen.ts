@@ -441,6 +441,18 @@ async function klickAusfuehren(a: string, d: DOMStringMap) {
     await ladeZahlungen();
     return render();
   }
+  // Bank-Datei für die Überweisungen: je Person eine Zeile mit der Summe
+  // ihrer angehakten Belege. Valuta = das Datum aus „Bezahlt am“.
+  if (a === "zBank") {
+    const liste = S.zahlungen.filter((b) => zuBezahlen(b) && zahlungPasst(b) && S.zAuswahl.includes(String(b.id)));
+    if (!liste.length) return;
+    const datum = S.zDatum || heute();
+    SpesenExport.liste({
+      kopf: ["Name", "Valuta", "Betrag"],
+      zeilen: nachPerson(liste).map((g) => [personName(g.person), langDatum(datum), g.summe.toFixed(2)]),
+      dateiname: `Bank-Datei_${datum}.csv` });
+    return;
+  }
   // Export einer Auszahlung: ein Zahltag, ganz oder für eine Person (so
   // gefiltert wie die Seite). PDF mit allen Belegen und „Auszahlung je
   // Person“, oder CSV. Sortiert nach Person, dann Belegdatum.
