@@ -2,7 +2,7 @@
 
 **Zuletzt aktualisiert: 16.12.2026.** Zuerst lesen, bevor weitergearbeitet wird.
 
-## Bank-Datei bei User-Zahlungen (16.12.2026) — im Test
+## Bank-Datei bei User-Zahlungen (16.12.2026) — LIVE seit 16.12.2026
 
 User-Zahlungen → Zu bezahlen: Sobald etwas angehakt ist, erscheint neben
 „Als bezahlt markieren“ der Knopf **„Bank-Datei erstellen“**. Er lädt eine
