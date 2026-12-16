@@ -462,16 +462,25 @@ export const SpesenExport = (function () {
   }
 
   // ---------- CSV ----------
+  // Enthält ein Feld ; oder " oder einen Zeilenumbruch, kommt es in
+  // Anführungszeichen — sonst verrutschen in Excel die Spalten.
+  const csvFeld = (f) => {
+    const t = String(f ?? "");
+    return /[;"\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const csvSpeichern = (zeilen, dateiname) =>
+    speichern(new Blob(["\uFEFF" + zeilen.join("\r\n")], { type:"text/csv;charset=utf-8" }), dateiname);
+
+  // Einfache Liste als CSV: eine Kopfzeile, darunter die Zeilen
+  // (z. B. die Bank-Datei der User-Zahlungen: Name, Valuta, Betrag).
+  function liste({ kopf, zeilen, dateiname }) {
+    csvSpeichern([kopf, ...zeilen].map((z) => z.map(csvFeld).join(";")), dateiname);
+  }
+
   function csv({ belege, gruppen, monat, titel, dateiname, personen = null, karten = null,
                  ueberschrift = null, personenTitel = "Auszahlung je Person" }) {
     const z = [];
-    // Enthält ein Feld ; oder " oder einen Zeilenumbruch, kommt es in
-    // Anführungszeichen — sonst verrutschen in Excel die Spalten.
-    const feld = (f) => {
-      const t = String(f ?? "");
-      return /[;"\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-    };
-    const r = (...felder) => z.push(felder.map(feld).join(";"));
+    const r = (...felder) => z.push(felder.map(csvFeld).join(";"));
 
     r(ueberschrift || (karten ? "Kreditkartenabrechnung" : personen ? "Auszahlung User-Zahlungen" : "Spesenabrechnung"), titel);
     r("");
@@ -510,9 +519,8 @@ export const SpesenExport = (function () {
                                b.entscheid_am ? zeitCH(b.entscheid_am) : "", b.entscheid_grund || "",
                                b.kommentar || "", b.geraetName || ""));
 
-    speichern(new Blob(["\uFEFF" + z.join("\r\n")], { type:"text/csv;charset=utf-8" }),
-              dateiname || `Spesen_${monat}.csv`);
+    csvSpeichern(z, dateiname || `Spesen_${monat}.csv`);
   }
 
-  return { pdf, csv, ersteSeite, vorschauSeiten };
+  return { pdf, csv, liste, ersteSeite, vorschauSeiten };
 })();

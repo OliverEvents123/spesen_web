@@ -3,7 +3,8 @@
 // Drei Reiter:
 //   Zu bezahlen        — genehmigt, noch nicht bezahlt. Je Person mit Summe
 //                        (das ist der Betrag für die Überweisung). Anhaken,
-//                        Zahltag wählen, "Als bezahlt markieren".
+//                        Zahltag wählen, "Bank-Datei erstellen" (CSV: Name,
+//                        Valuta, Betrag je Person), "Als bezahlt markieren".
 //   In Prüfung         — noch nicht genehmigt: erfasst, eingereicht, zur Besprechung.
 //   Bezahlt            — nach Zahltag, je Person; einzeln zurücknehmbar.
 //                        Export (PDF mit allen Belegen, CSV) je Zahltag und
@@ -100,8 +101,12 @@ function ZuBezahlen({ offen }: { offen: any[] }) {
               <button className="link" data-akt="zAlle" data-v="1" disabled={auswahl.length === offen.length}>Alle anhaken</button>
               {auswahl.length > 0 && <button className="link" data-akt="zAlle" data-v="0">Keine</button>}
             </span></span>
-          <label className="wz-feld"><span>Bezahlt am</span>
+          <label className="wz-feld"><span>Bezahlt am (Valuta)</span>
             <input type="date" defaultValue={S.zDatum || heute()} key={S.zDatum || "heute"} data-feld="zdatum" /></label>
+          {auswahl.length > 0 &&
+            <button className="k2 klein fett" data-akt="zBank"
+                    title="CSV für die Bank: je Person Name, Valuta (Datum aus „Bezahlt am“) und Betrag">
+              <Ico n="runter" s={15} /> Bank-Datei erstellen</button>}
           <Knopf akt="zBezahlt" className="k1 klein" disabled={!auswahl.length}>Als bezahlt markieren</Knopf>
         </section>
       : <Hinweis>Zum Abhaken als bezahlt zuerst <b>supabase/user-zahlungen.sql</b> im SQL Editor ausführen.</Hinweis>}
